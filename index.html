@@ -375,21 +375,31 @@
     </section>
 
     <!-- Visual Analytics Bar -->
-    <section class="bg-white rounded-2xl border border-[#DCE6F2] p-4 shadow-2xs space-y-2">
-      <div class="flex items-center justify-between text-xs">
+    <section class="bg-white rounded-2xl border border-[#DCE6F2] p-4 shadow-2xs space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span class="font-bold text-[#0F4C81] flex items-center gap-1.5">
           <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-[#F59E0B]"></i>
-          Rasio Artikel Ready Gudang Pusat: Perintah Repeat Order vs Sudah Ada di Store
+          Kelengkapan Stok Store vs Gudang Pusat (Batas Aman)
         </span>
-        <span id="bar-dc-label" class="font-mono font-semibold text-[#475569]">Menunggu upload Inventory Bin &amp; Gudang Pusat</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <label for="safety-threshold-input" class="text-[11px] font-bold text-[#0F4C81] flex items-center gap-1 bg-blue-50 px-2 py-1 rounded-lg border border-blue-200">
+            <span>Target Batas Aman:</span>
+            <input type="number" id="safety-threshold-input" value="80" min="1" max="100" class="w-12 px-1 py-0.5 rounded bg-white border border-blue-300 text-center font-mono font-extrabold text-[#0F4C81] outline-none" />
+            <span>%</span>
+          </label>
+          <span id="stock-completeness-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200">
+            Menunggu Upload Data
+          </span>
+          <span id="bar-dc-label" class="font-mono font-semibold text-[#475569]">Menunggu upload Inventory Bin &amp; Gudang Pusat</span>
+        </div>
       </div>
       <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden flex p-0.5 border border-[#DCE6F2]">
-        <div id="bar-dc-ready" class="bg-gradient-to-r from-[#F59E0B] to-[#EA580C] h-full rounded-l-full transition-all duration-700 ease-out" style="width: 0%" title="Perintah Repeat Order (Kosong Store)"></div>
-        <div id="bar-dc-ok" class="bg-gradient-to-r from-[#10B981] to-[#059669] h-full rounded-r-full transition-all duration-700 ease-out" style="width: 0%" title="Sudah Ada di Store"></div>
+        <div id="bar-dc-ok" class="bg-gradient-to-r from-[#10B981] to-[#059669] h-full rounded-l-full transition-all duration-700 ease-out" style="width: 0%" title="Sudah Ada di Store (Stok Terpenuhi)"></div>
+        <div id="bar-dc-ready" class="bg-gradient-to-r from-[#F59E0B] to-[#EA580C] h-full rounded-r-full transition-all duration-700 ease-out" style="width: 0%" title="Perintah Repeat Order (Kosong Store)"></div>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#475569]">
-        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#F59E0B]"></span> Perintah Repeat Order (Ready di Pusat, Kosong di Bin Store)</span>
-        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#10B981]"></span> Stok Store Aman (Sudah Ada di Bin Store)</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#10B981]"></span> <b class="text-emerald-700">Kelengkapan Stok Store: <span id="completeness-pct-text" class="font-mono">0.0%</span></b> (Sudah Ada di Bin Store)</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#F59E0B]"></span> <b class="text-amber-700">Kekurangan / Repeat Order: <span id="missing-pct-text" class="font-mono">0.0%</span></b> (Ready di Pusat, Kosong di Store)</span>
       </div>
     </section>
 
@@ -590,6 +600,7 @@
     let currentPage = 1;
     let pageSize = 50;
     let totalPages = 1;
+    let safetyStockThreshold = 80; // Persentase batas aman kelengkapan stok (%)
 
     const prevKpiValues = {
       roReady: 0,
@@ -617,6 +628,17 @@
     function setupEventListeners() {
       document.getElementById('input-inv-file').addEventListener('change', (e) => handleAuxiliaryUpload(e, 'inventory'));
       document.getElementById('input-dc-file').addEventListener('change', (e) => handleAuxiliaryUpload(e, 'dc'));
+
+      const thresholdInput = document.getElementById('safety-threshold-input');
+      if (thresholdInput) {
+        thresholdInput.addEventListener('input', (e) => {
+          const val = parseFloat(e.target.value);
+          if (!isNaN(val) && val >= 1 && val <= 100) {
+            safetyStockThreshold = val;
+            recalculateCompareMetrics();
+          }
+        });
+      }
 
       let searchTimeout;
       document.getElementById('search-input').addEventListener('input', (e) => {
@@ -1300,17 +1322,43 @@
       document.getElementById('kpi-store-total-pcs').textContent = `Total Store: ${storeTotalPcs.toLocaleString('id-ID')} pcs`;
       document.getElementById('kpi-only-store-sub').textContent = `Hanya di Store: ${onlyInStoreCount.toLocaleString('id-ID')} SKU`;
 
-      // Update Progress Bar
+      // Update Progress Bar & Indikator Batas Aman Kelengkapan Stok
+      const statusBadgeEl = document.getElementById('stock-completeness-badge');
+      const compPctTextEl = document.getElementById('completeness-pct-text');
+      const missPctTextEl = document.getElementById('missing-pct-text');
+
       if (dcAvailSkuCount > 0) {
-        const roPct = ((roReadyCount / dcAvailSkuCount) * 100).toFixed(1);
-        const safePct = ((storeInDCCount / dcAvailSkuCount) * 100).toFixed(1);
-        document.getElementById('bar-dc-label').textContent = `Repeat Order: ${roPct}% (${roReadyCount.toLocaleString('id-ID')} SKU) • Aman di Store: ${safePct}% (${storeInDCCount.toLocaleString('id-ID')} SKU)`;
-        document.getElementById('bar-dc-ready').style.width = `${roPct}%`;
+        const roPctNum = (roReadyCount / dcAvailSkuCount) * 100;
+        const safePctNum = (storeInDCCount / dcAvailSkuCount) * 100;
+        const roPct = roPctNum.toFixed(1);
+        const safePct = safePctNum.toFixed(1);
+
+        document.getElementById('bar-dc-label').textContent = `Terpenuhi di Store: ${safePct}% (${storeInDCCount.toLocaleString('id-ID')} SKU) • Repeat Order: ${roPct}% (${roReadyCount.toLocaleString('id-ID')} SKU)`;
         document.getElementById('bar-dc-ok').style.width = `${safePct}%`;
+        document.getElementById('bar-dc-ready').style.width = `${roPct}%`;
+        if (compPctTextEl) compPctTextEl.textContent = `${safePct}%`;
+        if (missPctTextEl) missPctTextEl.textContent = `${roPct}%`;
+
+        if (statusBadgeEl) {
+          if (safePctNum >= safetyStockThreshold) {
+            statusBadgeEl.textContent = `✅ STOK TERPENUHI / BATAS AMAN (${safePct}% ≥ ${safetyStockThreshold}%)`;
+            statusBadgeEl.className = 'inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs';
+          } else {
+            const gapPct = (safetyStockThreshold - safePctNum).toFixed(1);
+            statusBadgeEl.textContent = `⚠️ STOK BELUM LENGKAP (${safePct}% — Kurang ${gapPct}% ke Batas Aman)`;
+            statusBadgeEl.className = 'inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300 shadow-2xs';
+          }
+        }
       } else {
         document.getElementById('bar-dc-label').textContent = 'Menunggu upload Inventory Bin & Gudang Pusat';
-        document.getElementById('bar-dc-ready').style.width = '0%';
         document.getElementById('bar-dc-ok').style.width = '0%';
+        document.getElementById('bar-dc-ready').style.width = '0%';
+        if (compPctTextEl) compPctTextEl.textContent = '0.0%';
+        if (missPctTextEl) missPctTextEl.textContent = '0.0%';
+        if (statusBadgeEl) {
+          statusBadgeEl.textContent = 'Menunggu Upload Data';
+          statusBadgeEl.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200';
+        }
       }
 
       // Update Tab Badges
