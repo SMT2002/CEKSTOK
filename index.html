@@ -439,26 +439,65 @@
       </div>
 
       <!-- Search & Filter Bar -->
-      <div id="workspace-filter-bar" class="p-4 bg-white border-b border-[#DCE6F2] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div class="flex-1 relative max-w-xl">
-          <i data-lucide="search" class="w-4 h-4 text-[#475569] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-          <input type="text" id="search-input" placeholder="Cari Kode Article, Nama Barang, atau Lokasi Bin..." class="w-full pl-10 pr-9 py-2.5 rounded-xl border border-[#DCE6F2] bg-[#F4F8FD] focus:bg-white text-xs sm:text-sm text-[#0F172A] placeholder-[#475569]/70 focus:ring-2 focus:ring-[#2563EB] focus:border-[#2563EB] outline-none transition" />
-          <button onclick="clearSearch()" id="btn-clear-search" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-[#475569] hover:text-[#0F4C81]">
-            <i data-lucide="x-circle" class="w-4 h-4"></i>
-          </button>
+      <div id="workspace-filter-bar" class="p-4 bg-white border-b border-[#DCE6F2] space-y-3">
+        <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+          <div class="flex-1 relative">
+            <i data-lucide="search" class="w-4 h-4 text-[#475569] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="search-input" placeholder="Cari Kode Article, Nama Barang, atau Lokasi Bin..." class="w-full pl-10 pr-9 py-2.5 rounded-xl border border-[#DCE6F2] bg-[#F4F8FD] focus:bg-white text-xs sm:text-sm text-[#0F172A] placeholder-[#475569]/70 focus:ring-2 focus:ring-[#2563EB] focus:border-[#2563EB] outline-none transition" />
+            <button onclick="clearSearch()" id="btn-clear-search" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-[#475569] hover:text-[#0F4C81]">
+              <i data-lucide="x-circle" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="filter-category" class="rounded-xl border border-[#DCE6F2] px-3 py-2 text-xs font-bold text-[#0F4C81] bg-blue-50/70 focus:bg-white focus:ring-2 focus:ring-[#2563EB] outline-none">
+              <option value="">Kategori: Semua</option>
+              <option value="Apparel">👕 Apparel (Jaket, Kaos, Kemeja, Celana)</option>
+              <option value="Bags">🎒 Bags (Carrier, Daypack, Waistbag)</option>
+              <option value="Footwear">👟 Footwear (Sepatu & Sandal)</option>
+              <option value="Headwear & Accessories">🧢 Headwear & Aksesoris (Topi, Jam, Sarung Tangan)</option>
+              <option value="Camp & Equipment">⛺ Camp & Equipment (Tenda, Sleeping Bag, Alat)</option>
+              <option value="Lainnya">📦 Lainnya</option>
+            </select>
+
+            <select id="filter-subcat" class="rounded-xl border border-[#DCE6F2] px-3 py-2 text-xs font-semibold text-[#0F172A] bg-[#F4F8FD] focus:bg-white focus:ring-2 focus:ring-[#2563EB] outline-none">
+              <option value="">Sub-Jenis: Semua</option>
+            </select>
+
+            <select id="filter-min-dc" class="rounded-xl border border-[#DCE6F2] px-3 py-2 text-xs font-semibold text-[#0F172A] bg-[#F4F8FD] focus:bg-white focus:ring-2 focus:ring-[#2563EB] outline-none">
+              <option value="0">Stok Pusat: Semua (&gt;0)</option>
+              <option value="2">Stok Pusat &ge; 2 pcs</option>
+              <option value="5">Stok Pusat &ge; 5 pcs</option>
+              <option value="10">Stok Pusat &ge; 10 pcs</option>
+            </select>
+
+            <div class="text-xs text-[#475569] px-2">
+              Menampilkan <b id="filtered-count-label" class="text-[#0F4C81] font-mono">0</b> data
+            </div>
+          </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <select id="filter-min-dc" class="rounded-xl border border-[#DCE6F2] px-3 py-2 text-xs font-semibold text-[#0F172A] bg-[#F4F8FD] focus:bg-white focus:ring-2 focus:ring-[#2563EB] outline-none">
-            <option value="0">Stok Pusat: Semua (&gt;0)</option>
-            <option value="2">Stok Pusat &ge; 2 pcs</option>
-            <option value="5">Stok Pusat &ge; 5 pcs</option>
-            <option value="10">Stok Pusat &ge; 10 pcs</option>
-          </select>
-
-          <div class="text-xs text-[#475569] px-2">
-            Menampilkan <b id="filtered-count-label" class="text-[#0F4C81] font-mono">0</b> data
-          </div>
+        <!-- Quick Category Pills (Apparel sampai Footwear) -->
+        <div id="category-quick-pills" class="flex flex-wrap items-center gap-1.5 pt-1 text-xs">
+          <span class="text-[#475569] font-semibold mr-1">Filter Cepat Kategori:</span>
+          <button onclick="setQuickCategory('')" data-cat-pill="" class="cat-pill btn-press px-2.5 py-1 rounded-lg bg-[#0F4C81] text-white font-bold transition">
+            Semua
+          </button>
+          <button onclick="setQuickCategory('Apparel')" data-cat-pill="Apparel" class="cat-pill btn-press px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0F4C81] border border-blue-200 font-semibold transition">
+            👕 Apparel
+          </button>
+          <button onclick="setQuickCategory('Bags')" data-cat-pill="Bags" class="cat-pill btn-press px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-semibold transition">
+            🎒 Bags
+          </button>
+          <button onclick="setQuickCategory('Footwear')" data-cat-pill="Footwear" class="cat-pill btn-press px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold transition">
+            👟 Footwear
+          </button>
+          <button onclick="setQuickCategory('Headwear & Accessories')" data-cat-pill="Headwear & Accessories" class="cat-pill btn-press px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold transition">
+            🧢 Headwear & Aksesoris
+          </button>
+          <button onclick="setQuickCategory('Camp & Equipment')" data-cat-pill="Camp & Equipment" class="cat-pill btn-press px-2.5 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 font-semibold transition">
+            ⛺ Camp & Equipment
+          </button>
         </div>
       </div>
 
@@ -469,7 +508,7 @@
             <tr class="bg-[#EFF6FF] border-b border-[#DCE6F2] text-[11px] font-bold uppercase tracking-wider text-[#0F4C81]">
               <th class="py-3 px-3.5">No</th>
               <th class="py-3 px-3.5">Article / SKU</th>
-              <th class="py-3 px-3.5">Deskripsi Barang</th>
+              <th class="py-3 px-3.5">Deskripsi Barang &amp; Kategori</th>
               <th class="py-3 px-3.5 text-center">Stok Store</th>
               <th class="py-3 px-3.5">Lokasi Bin Store</th>
               <th class="py-3 px-3.5 text-center">Stok Gudang Pusat</th>
@@ -594,6 +633,18 @@
         applyFiltersAndRender();
       });
 
+      document.getElementById('filter-category').addEventListener('change', (e) => {
+        updateSubCategoryDropdown(e.target.value);
+        syncQuickCategoryPills(e.target.value);
+        currentPage = 1;
+        applyFiltersAndRender();
+      });
+
+      document.getElementById('filter-subcat').addEventListener('change', () => {
+        currentPage = 1;
+        applyFiltersAndRender();
+      });
+
       document.getElementById('page-size-select').addEventListener('change', (e) => {
         pageSize = parseInt(e.target.value, 10) || 50;
         currentPage = 1;
@@ -685,6 +736,122 @@
       return isNaN(n) ? 0 : n;
     }
 
+    // Klasifikasi Otomatis Kategori (Apparel sampai Footwear) dari Nama Barang & Kolom Excel
+    function classifyProductCategory(desc, rawExcelCat = '') {
+      const text = `${rawExcelCat} ${desc}`.toUpperCase().trim();
+      const firstToken = (desc || '').toUpperCase().trim().split(/[\s.,/-]+/)[0] || '';
+
+      // 1. Footwear (Sepatu & Sandal)
+      if (
+        ['SNDL', 'SANDAL', 'SHOE', 'SHOES', 'BOOT', 'BOOTS', 'SLIPPER', 'SOCK', 'SOCKS', 'GAITER'].includes(firstToken) ||
+        /\b(SANDAL|SEPATU|SHOE|SHOES|BOOT|BOOTS|SLIPPER|KAOS KAKI|SOCKS|FOOTWEAR)\b/.test(text)
+      ) {
+        let sub = 'Sepatu / Footwear';
+        if (/\b(SNDL|SANDAL|SLIPPER)\b/.test(text)) sub = 'Sandal';
+        else if (/\b(SHOE|SHOES|BOOT|BOOTS)\b/.test(text)) sub = 'Sepatu & Boots';
+        else if (/\b(SOCK|SOCKS|KAOS KAKI|GAITER)\b/.test(text)) sub = 'Kaos Kaki & Gaiter';
+        return { category: 'Footwear', subCategory: sub };
+      }
+
+      // 2. Bags (Tas, Carrier, Daypack, Waistbag, Pouch)
+      if (
+        ['R', 'BAG', 'BAGS', 'PACK', 'BP', 'WB', 'SB', 'TB', 'DB', 'POUCH', 'WALLET', 'CASE', 'SACK'].includes(firstToken) ||
+        /\b(BACKPACK|DAYPACK|CARRIER|WAISTBAG|WAIST BAG|SLING|TRAVEL BAG|DUFFEL|DUFFLE|TOTE|POUCH|DOMPET|WALLET|DRY SACK|RUCKSACK|HYDRATION|TAS)\b/.test(text)
+      ) {
+        let sub = 'Tas & Pack';
+        if (/\b(CARRIER|RUCKSACK|TREKKING)\b/.test(text)) sub = 'Carrier / Gunung';
+        else if (/\b(DAYPACK|BACKPACK|R\.)\b/.test(text)) sub = 'Daypack & Backpack';
+        else if (/\b(WAIST|SLING|SHOULDER|TOTE|BODY)\b/.test(text)) sub = 'Waistbag & Sling';
+        else if (/\b(POUCH|WALLET|DOMPET|CASE|SACK)\b/.test(text)) sub = 'Pouch & Dompet';
+        return { category: 'Bags', subCategory: sub };
+      }
+
+      // 3. Apparel (Jaket, Kemeja, Kaos, Celana, Sweater, Vest, Raincoat)
+      if (
+        ['JKT', 'JACKET', 'SHIRT', 'TSH', 'TSHIRT', 'TEE', 'POLO', 'PNT', 'PANTS', 'SHORT', 'SHORTS', 'SWT', 'SWEATER', 'HD', 'HOODIE', 'VEST', 'JERSEY', 'RAIN', 'RAINCOAT', 'PONCHO', 'BASELAYER'].includes(firstToken) ||
+        /\b(JAKET|JACKET|KEMEJA|SHIRT|KAOS|T-SHIRT|TSHIRT|TEE|POLO|CELANA|PANTS|SHORTS|SWEATER|HOODIE|FLEECE|VEST|ROMPI|JAS HUJAN|RAINCOAT|PONCHO|APPAREL)\b/.test(text)
+      ) {
+        let sub = 'Apparel Umum';
+        if (/\b(JKT|JAKET|JACKET|WINDBREAKER|WINDPROOF|PARKA|RAINCOAT|PONCHO)\b/.test(text)) sub = 'Jaket & Raincoat';
+        else if (/\b(SHIRT|KEMEJA|FLANNEL)\b/.test(text)) sub = 'Kemeja';
+        else if (/\b(TSH|KAOS|T-SHIRT|TSHIRT|TEE|POLO|JERSEY)\b/.test(text)) sub = 'Kaos & Polo';
+        else if (/\b(PNT|CELANA|PANTS|SHORTS|CARGO|JEANS)\b/.test(text)) sub = 'Celana & Shorts';
+        else if (/\b(SWT|SWEATER|HOODIE|FLEECE|VEST|ROMPI)\b/.test(text)) sub = 'Sweater, Hoodie & Vest';
+        return { category: 'Apparel', subCategory: sub };
+      }
+
+      // 4. Headwear & Accessories (Topi, Jam Tangan, Kacamata, Sarung Tangan, Sabuk, Tumbler)
+      if (
+        ['CAP', 'HAT', 'BEANIE', 'WATCH', 'GLOVE', 'GLOVES', 'BELT', 'SUNGLASS', 'GLASSES', 'BUFF', 'BANDANA', 'BOTTLE', 'TUMBLER', 'FLASK', 'KEYCHAIN'].includes(firstToken) ||
+        /\b(TOPI|CAP|HAT|BEANIE|KUPLUK|JAM|WATCH|KACAMATA|SUNGLASS|SARUNG TANGAN|GLOVE|GLOVES|SABUK|BELT|BUFF|BANDANA|BOTOL|BOTTLE|TUMBLER|FLASK|MUG|HEADWEAR|ACCESSORIES)\b/.test(text)
+      ) {
+        let sub = 'Aksesoris';
+        if (/\b(TOPI|CAP|HAT|BEANIE|KUPLUK)\b/.test(text)) sub = 'Topi & Headwear';
+        else if (/\b(JAM|WATCH)\b/.test(text)) sub = 'Jam Tangan';
+        else if (/\b(BOTOL|BOTTLE|TUMBLER|FLASK|MUG)\b/.test(text)) sub = 'Botol & Tumbler';
+        else if (/\b(GLOVE|GLOVES|SARUNG TANGAN|BELT|SABUK|BUFF|SUNGLASS)\b/.test(text)) sub = 'Gloves, Belt & Lainnya';
+        return { category: 'Headwear & Accessories', subCategory: sub };
+      }
+
+      // 5. Camp & Equipment (Tenda, Sleeping Bag, Matras, Kompor, Headlamp, Carabiner, Trekking Pole)
+      if (
+        ['TENT', 'SBG', 'MAT', 'MATTRESS', 'STOVE', 'LAMP', 'HEADLAMP', 'TORCH', 'LANTERN', 'POLE', 'CARABINER', 'ROPE', 'HAMMOCK', 'CHAIR', 'TABLE', 'COOKSET'].includes(firstToken) ||
+        /\b(TENDA|TENT|SLEEPING BAG|MATRAS|MATTRESS|KOMPOR|STOVE|HEADLAMP|SENTER|LANTERN|TREKKING POLE|CARABINER|HAMMOCK|KURSI|MEJA|COOKSET|EQUIPMENT|CAMPING)\b/.test(text)
+      ) {
+        let sub = 'Peralatan Outdoor';
+        if (/\b(TENDA|TENT|FLY SHEET|FLYSHEET)\b/.test(text)) sub = 'Tenda & Flysheet';
+        else if (/\b(SLEEPING BAG|MATRAS|MATTRESS|HAMMOCK)\b/.test(text)) sub = 'Sleeping Bag & Matras';
+        else if (/\b(HEADLAMP|SENTER|LANTERN|KOMPOR|STOVE|COOKSET|POLE|CARABINER)\b/.test(text)) sub = 'Alat Masak, Penerangan & Gear';
+        return { category: 'Camp & Equipment', subCategory: sub };
+      }
+
+      return { category: 'Lainnya', subCategory: rawExcelCat || 'Umum' };
+    }
+
+    const SUB_CATEGORIES_MAP = {
+      'Apparel': ['Jaket & Raincoat', 'Kemeja', 'Kaos & Polo', 'Celana & Shorts', 'Sweater, Hoodie & Vest', 'Apparel Umum'],
+      'Bags': ['Carrier / Gunung', 'Daypack & Backpack', 'Waistbag & Sling', 'Pouch & Dompet', 'Tas & Pack'],
+      'Footwear': ['Sepatu & Boots', 'Sandal', 'Kaos Kaki & Gaiter', 'Sepatu / Footwear'],
+      'Headwear & Accessories': ['Topi & Headwear', 'Jam Tangan', 'Botol & Tumbler', 'Gloves, Belt & Lainnya', 'Aksesoris'],
+      'Camp & Equipment': ['Tenda & Flysheet', 'Sleeping Bag & Matras', 'Alat Masak, Penerangan & Gear', 'Peralatan Outdoor'],
+      'Lainnya': ['Umum']
+    };
+
+    function updateSubCategoryDropdown(mainCategory) {
+      const subSelect = document.getElementById('filter-subcat');
+      if (!subSelect) return;
+      subSelect.innerHTML = '<option value="">Sub-Jenis: Semua</option>';
+      if (!mainCategory || !SUB_CATEGORIES_MAP[mainCategory]) return;
+
+      SUB_CATEGORIES_MAP[mainCategory].forEach(sub => {
+        const opt = document.createElement('option');
+        opt.value = sub;
+        opt.textContent = sub;
+        subSelect.appendChild(opt);
+      });
+    }
+
+    function syncQuickCategoryPills(activeCat) {
+      document.querySelectorAll('.cat-pill').forEach(btn => {
+        const pillCat = btn.getAttribute('data-cat-pill');
+        if (pillCat === activeCat) {
+          btn.className = 'cat-pill btn-press px-2.5 py-1 rounded-lg bg-[#0F4C81] text-white font-bold shadow-2xs transition';
+        } else {
+          btn.className = 'cat-pill btn-press px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 text-[#0F172A] border border-[#DCE6F2] font-semibold transition';
+        }
+      });
+    }
+
+    function setQuickCategory(catName) {
+      if (currentTab === 'bins') switchTab('ro_ready');
+      const catSelect = document.getElementById('filter-category');
+      catSelect.value = catName;
+      updateSubCategoryDropdown(catName);
+      syncQuickCategoryPills(catName);
+      currentPage = 1;
+      applyFiltersAndRender();
+    }
+
     function showLoading(title, desc, pct = 40) {
       document.getElementById('loading-title').textContent = title;
       document.getElementById('loading-desc').textContent = desc;
@@ -762,9 +929,9 @@
 
             if (detected.articleCol && detected.qtyCol) {
               if (type === 'inventory') {
-                processInventoryRows(rows, detected.articleCol, detected.descCol, detected.binCol, detected.qtyCol);
+                processInventoryRows(rows, detected.articleCol, detected.descCol, detected.binCol, detected.qtyCol, detected.catCol);
               } else {
-                processDCRows(rows, detected.articleCol, detected.descCol, detected.qtyCol);
+                processDCRows(rows, detected.articleCol, detected.descCol, detected.qtyCol, detected.catCol);
               }
               hideLoading();
             } else {
@@ -801,6 +968,7 @@
 
       const articleCol = findMatch(['article', 'material', 'sku', 'kode artikel', 'kode barang', 'item code', 'matnr'], true);
       const descCol = findMatch(['article description', 'material description', 'description', 'deskripsi', 'nama barang', 'maktx'], false);
+      const catCol = findMatch(['merchandise category', 'category', 'kategori', 'division', 'product group', 'lv2', 'matkl', 'group'], false);
       const binCol = type === 'inventory'
         ? findMatch(['bin', 'storage bin', 'lgpla', 'lokasi', 'rak', 'location', 'sloc', 'storage location'], false)
         : '';
@@ -808,7 +976,7 @@
         ? findMatch(['available stock', 'unrestricted', 'stok', 'stock', 'qty', 'quantity', 'available', 'jumlah', 'saldo', 'total stock', 'labst'], false)
         : findMatch(['unrestricted', 'stok gudang pusat', 'gudang pusat', 'stok pusat', 'available stock', 'stok', 'stock', 'qty', 'quantity', 'available', 'jumlah', 'saldo', 'labst'], false);
 
-      return { articleCol, descCol, binCol, qtyCol };
+      return { articleCol, descCol, catCol, binCol, qtyCol };
     }
 
     function openMappingModal(type, rows, headers, detected) {
@@ -868,7 +1036,7 @@
       modal.classList.remove('flex');
     }
 
-    function processInventoryRows(rows, articleCol, descCol, binCol, qtyCol) {
+    function processInventoryRows(rows, articleCol, descCol, binCol, qtyCol, catCol = '') {
       inventoryByArticle.clear();
       const distinctBins = new Set();
 
@@ -879,6 +1047,7 @@
 
         const displayArt = formatDisplaySKU(r[articleCol]);
         const descText = descCol ? String(r[descCol] || '').trim() : '';
+        const rawCatText = catCol ? String(r[catCol] || '').trim() : '';
         const rawBin = binCol ? String(r[binCol] || '').trim() : 'DEFAULT-STORE';
         const binName = rawBin || 'TANPA-BIN';
         const qty = parseStockNumber(r[qtyCol]);
@@ -890,6 +1059,7 @@
             normKey: normArt,
             article: displayArt,
             desc: descText,
+            rawCat: rawCatText,
             totalQty: 0,
             bins: new Map()
           });
@@ -897,6 +1067,7 @@
 
         const entry = inventoryByArticle.get(normArt);
         if (!entry.desc && descText) entry.desc = descText;
+        if (!entry.rawCat && rawCatText) entry.rawCat = rawCatText;
         entry.totalQty += qty;
         entry.bins.set(binName, (entry.bins.get(binName) || 0) + qty);
       }
@@ -917,10 +1088,10 @@
       currentPage = 1;
       applyFiltersAndRender();
 
-      showToast(`Inventory Store (${inventoryByArticle.size.toLocaleString('id-ID')} SKU di ${distinctBins.size} Bin) berhasil dimuat!`, 'success');
+      showToast(`Inventory berhasil diproses: ${inventoryByArticle.size.toLocaleString('id-ID')} SKU di ${distinctBins.size} Bin!`, 'success');
     }
 
-    function processDCRows(rows, articleCol, descCol, qtyCol) {
+    function processDCRows(rows, articleCol, descCol, qtyCol, catCol = '') {
       dcStockByArticle.clear();
       for (let i = 0; i < rows.length; i++) {
         const r = rows[i];
@@ -929,6 +1100,7 @@
 
         const displayArt = formatDisplaySKU(r[articleCol]);
         const descText = descCol ? String(r[descCol] || '').trim() : '';
+        const rawCatText = catCol ? String(r[catCol] || '').trim() : '';
         const qty = parseStockNumber(r[qtyCol]);
 
         if (!dcStockByArticle.has(normArt)) {
@@ -936,11 +1108,13 @@
             normKey: normArt,
             article: displayArt,
             desc: descText,
+            rawCat: rawCatText,
             dcQty: 0
           });
         }
         const entry = dcStockByArticle.get(normArt);
         if (!entry.desc && descText) entry.desc = descText;
+        if (!entry.rawCat && rawCatText) entry.rawCat = rawCatText;
         entry.dcQty += qty;
       }
 
@@ -1022,6 +1196,8 @@
 
         const articleCode = (dcObj && dcObj.article) || (invObj && invObj.article) || normKey;
         const descText = (dcObj && dcObj.desc) || (invObj && invObj.desc) || '-';
+        const rawExcelCat = (dcObj && dcObj.rawCat) || (invObj && invObj.rawCat) || '';
+        const catInfo = classifyProductCategory(descText, rawExcelCat);
 
         let binArr = [];
         let binStr = '';
@@ -1056,6 +1232,8 @@
           na: normKey,
           a: articleCode,
           d: descText,
+          cat: catInfo.category,
+          subCat: catInfo.subCategory,
           stock: storeQty,
           bins: binArr,
           binStr: binStr,
@@ -1168,10 +1346,13 @@
       });
 
       const isBinTab = tabName === 'bins';
+      document.getElementById('filter-category').classList.toggle('hidden', isBinTab);
+      document.getElementById('filter-subcat').classList.toggle('hidden', isBinTab);
+      document.getElementById('category-quick-pills').classList.toggle('hidden', isBinTab);
       document.getElementById('filter-min-dc').classList.toggle('hidden', isBinTab || tabName === 'all_store');
       document.getElementById('search-input').placeholder = isBinTab
         ? 'Cari Nama Storage Bin atau Kode Artikel di dalam Bin...'
-        : 'Cari Kode Article, Nama Barang, atau Lokasi Bin...';
+        : 'Cari Kode Article, Nama Barang, Kategori, atau Lokasi Bin...';
 
       applyFiltersAndRender();
     }
@@ -1179,6 +1360,9 @@
     function resetAllFilters() {
       document.getElementById('search-input').value = '';
       document.getElementById('btn-clear-search').classList.add('hidden');
+      document.getElementById('filter-category').value = '';
+      updateSubCategoryDropdown('');
+      syncQuickCategoryPills('');
       document.getElementById('filter-min-dc').value = '0';
       currentPage = 1;
       applyFiltersAndRender();
@@ -1198,6 +1382,8 @@
         return;
       }
 
+      const selectedCat = document.getElementById('filter-category').value;
+      const selectedSubCat = document.getElementById('filter-subcat').value;
       const minDC = parseInt(document.getElementById('filter-min-dc').value, 10) || 0;
 
       filteredArticles = combinedArticles.filter(item => {
@@ -1206,10 +1392,12 @@
         if (currentTab === 'store_in_dc' && !(item.dcStock > 0 && item.stock > 0)) return false;
         if (currentTab === 'all_store' && !(item.stock > 0)) return false;
 
+        if (selectedCat && item.cat !== selectedCat) return false;
+        if (selectedSubCat && item.subCat !== selectedSubCat) return false;
         if (currentTab !== 'all_store' && minDC > 0 && item.dcStock < minDC) return false;
 
         if (q) {
-          const hay = `${item.a} ${item.d} ${item.binStr}`.toLowerCase();
+          const hay = `${item.a} ${item.d} ${item.cat} ${item.subCat} ${item.binStr}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
 
@@ -1343,7 +1531,7 @@
         <tr class="bg-gradient-to-r from-[#EFF6FF] to-sky-50 border-b border-[#DCE6F2] text-[11px] font-bold uppercase tracking-wider text-[#0F4C81]">
           <th class="py-3 px-3.5">No</th>
           <th class="py-3 px-3.5">Article / SKU</th>
-          <th class="py-3 px-3.5">Deskripsi Barang</th>
+          <th class="py-3 px-3.5">Deskripsi Barang &amp; Kategori</th>
           <th class="py-3 px-3.5 text-center">Stok Store (Bin)</th>
           <th class="py-3 px-3.5">Lokasi Bin Store</th>
           <th class="py-3 px-3.5 text-center">Stok Gudang Pusat</th>
@@ -1419,14 +1607,21 @@
           ? `<span class="inline-block px-2.5 py-0.5 rounded-md border bg-sky-100 text-sky-900 border-sky-300 font-mono font-extrabold text-[11px]">${item.dcStock.toLocaleString('id-ID')} pcs</span>`
           : `<span class="inline-block px-2.5 py-0.5 rounded-md border bg-slate-100 text-slate-500 border-slate-200 font-mono text-[11px]">0 pcs</span>`;
 
-        let actionCommandBadge = '';
-        if (isMissingInStore && item.dcStock > 0) {
-          actionCommandBadge = `<span class="fast-moving-shimmer inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-gradient-to-r from-amber-500 to-orange-500 text-white font-extrabold text-[11px] shadow-xs">🚚 REPEAT ORDER</span>`;
-        } else if (!isMissingInStore && item.dcStock > 0) {
-          actionCommandBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[11px]">✓ STOK STORE AMAN</span>`;
-        } else {
-          actionCommandBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 border border-slate-200 font-semibold text-[11px]">HANYA DI STORE</span>`;
-        }
+        const actionCommandBadge = item.isRO
+          ? `<span class="fast-moving-shimmer inline-flex items-center gap-1 px-2.5 py-1 rounded-md border bg-gradient-to-r from-amber-500 to-orange-500 text-white border-amber-400 font-extrabold text-[11px] shadow-2xs">🚚 REPEAT ORDER</span>`
+          : (item.stock > 0 && item.dcStock > 0
+              ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border bg-emerald-50 text-emerald-700 border-emerald-200 font-bold text-[11px]">✓ STOK AMAN</span>`
+              : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border bg-slate-100 text-slate-600 border-slate-200 font-semibold text-[11px]">HANYA DI STORE</span>`);
+
+        const catBadgeColors = {
+          'Apparel': 'bg-blue-100 text-blue-800 border-blue-200',
+          'Bags': 'bg-sky-100 text-sky-800 border-sky-200',
+          'Footwear': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+          'Headwear & Accessories': 'bg-amber-100 text-amber-800 border-amber-200',
+          'Camp & Equipment': 'bg-violet-100 text-violet-800 border-violet-200',
+          'Lainnya': 'bg-slate-100 text-slate-700 border-slate-200'
+        };
+        const catPillHtml = `<span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold border ${catBadgeColors[item.cat] || catBadgeColors['Lainnya']}">${item.cat}</span> <span class="text-[10px] text-[#475569] font-medium">› ${item.subCat}</span>`;
 
         rowsHtml += `
           <tr class="animate-fade-up hover:bg-[#EFF6FF]/75 transition" style="animation-delay: ${delay}s;">
@@ -1436,6 +1631,7 @@
             </td>
             <td class="py-3 px-3.5 align-top max-w-sm">
               <div class="font-semibold text-[#0F172A] text-xs leading-snug">${item.d || '-'}</div>
+              <div class="mt-1 flex flex-wrap items-center gap-1">${catPillHtml}</div>
             </td>
             <td class="py-3 px-3.5 align-top text-center whitespace-nowrap">
               ${stockCell}
@@ -1568,6 +1764,8 @@
         const exportRows = filteredArticles.map((item, idx) => ({
           No: idx + 1,
           Article: item.a,
+          Kategori: item.cat,
+          Sub_Kategori: item.subCat,
           Deskripsi_Barang: item.d,
           Total_Stok_Store: item.stock,
           Lokasi_Bin_Store: item.binStr || '-',
