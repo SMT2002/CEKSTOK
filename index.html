@@ -517,8 +517,8 @@
           <thead id="table-head">
             <tr class="bg-[#EFF6FF] border-b border-[#DCE6F2] text-[11px] font-bold uppercase tracking-wider text-[#0F4C81]">
               <th class="py-3 px-3.5">No</th>
-              <th class="py-3 px-3.5">Article / SKU</th>
-              <th class="py-3 px-3.5">Deskripsi Barang &amp; Kategori</th>
+              <th class="py-3 px-3.5">Generic Code &amp; Article</th>
+              <th class="py-3 px-3.5">SKU Name (Deskripsi) &amp; Kategori</th>
               <th class="py-3 px-3.5 text-center">Stok Store</th>
               <th class="py-3 px-3.5">Lokasi Bin Store</th>
               <th class="py-3 px-3.5 text-center">Stok Gudang Pusat</th>
@@ -588,9 +588,11 @@
 
   <!-- Main Application Logic -->
   <script>
-    let inventoryByArticle = new Map(); // normKey -> { article, desc, totalQty, bins: Map }
-    let dcStockByArticle = new Map();   // normKey -> { article, desc, dcQty }
-    let combinedArticles = [];          // Gabungan hasil compare DC vs Store
+    let inventoryByArticle = new Map(); // normKey -> { article, genericCode, desc, normName, totalQty, bins: Map }
+    let inventoryByGeneric = new Map(); // genericCode -> { totalQty, bins: Map, variants: Set }
+    let inventoryByName = new Map();    // normSkuName -> { totalQty, bins: Map, variants: Set }
+    let dcStockByArticle = new Map();   // normKey -> { article, genericCode, desc, normName, dcQty }
+    let combinedArticles = [];          // Gabungan hasil compare DC vs Store (by Generic Code & SKU Name)
     let combinedIndexMap = new Map();   // normKey -> index in combinedArticles
     let binSummaryList = [];
 
@@ -716,6 +718,27 @@
         if (!isNaN(num)) str = num.toFixed(0);
       }
       return str.replace(/[\s\-]+/g, '').replace(/^0+/, '');
+    }
+
+    // Ekstrak Generic Code (9 digit induk artikel SAP EIGER, misal 910003705003 -> 910003705)
+    function extractGenericCode(val) {
+      const norm = normalizeSKU(val);
+      if (!norm) return '';
+      if (/^\d{11,15}$/.test(norm)) {
+        return norm.slice(0, 9);
+      }
+      return norm;
+    }
+
+    // Normalisasi SKU Name (Article Description) untuk pencocokan nama barang yang identik
+    function normalizeSKUName(val) {
+      if (val === null || val === undefined) return '';
+      return String(val)
+        .trim()
+        .toUpperCase()
+        .replace(/[^A-Z0-9]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
     }
 
     function formatDisplaySKU(val) {
@@ -951,9 +974,9 @@
 
             if (detected.articleCol && detected.qtyCol) {
               if (type === 'inventory') {
-                processInventoryRows(rows, detected.articleCol, detected.descCol, detected.binCol, detected.qtyCol, detected.catCol);
+                processInventoryRows(rows, detected.articleCol, detected.descCol, detected.binCol, detected.qtyCol, detected.catCol, detected.genericCol);
               } else {
-                processDCRows(rows, detected.articleCol, detected.descCol, detected.qtyCol, detected.catCol);
+                processDCRows(rows, detected.articleCol, detected.descCol, detected.qtyCol, detected.catCol, detected.genericCol);
               }
               hideLoading();
             } else {
@@ -973,7 +996,7 @@
     function autoDetectColumns(headers, type) {
       const isDescCol = (h) => {
         const low = h.trim().toLowerCase();
-        return low.includes('description') || low.includes('deskripsi') || low.includes('nama');
+        return low.includes('description') || low.includes('deskripsi') || low.includes('nama') || low.includes('sku name');
       };
 
       const findMatch = (keywords, excludeDesc = false) => {
@@ -988,8 +1011,9 @@
         return '';
       };
 
+      const genericCol = findMatch(['generic', 'generic code', 'generic article', 'kode generic', 'satnr'], true);
       const articleCol = findMatch(['article', 'material', 'sku', 'kode artikel', 'kode barang', 'item code', 'matnr'], true);
-      const descCol = findMatch(['article description', 'material description', 'description', 'deskripsi', 'nama barang', 'maktx'], false);
+      const descCol = findMatch(['article description', 'sku name', 'material description', 'description', 'deskripsi', 'nama barang', 'maktx'], false);
       const catCol = findMatch(['merchandise category', 'category', 'kategori', 'division', 'product group', 'lv2', 'matkl', 'group'], false);
       const binCol = type === 'inventory'
         ? findMatch(['bin', 'storage bin', 'lgpla', 'lokasi', 'rak', 'location', 'sloc', 'storage location'], false)
@@ -998,7 +1022,7 @@
         ? findMatch(['available stock', 'unrestricted', 'stok', 'stock', 'qty', 'quantity', 'available', 'jumlah', 'saldo', 'total stock', 'labst'], false)
         : findMatch(['unrestricted', 'stok gudang pusat', 'gudang pusat', 'stok pusat', 'available stock', 'stok', 'stock', 'qty', 'quantity', 'available', 'jumlah', 'saldo', 'labst'], false);
 
-      return { articleCol, descCol, catCol, binCol, qtyCol };
+      return { genericCol, articleCol, descCol, catCol, binCol, qtyCol };
     }
 
     function openMappingModal(type, rows, headers, detected) {
@@ -1031,8 +1055,8 @@
 
       document.getElementById('map-bin-wrapper').style.display = type === 'inventory' ? 'block' : 'none';
       document.getElementById('map-qty-label').innerHTML = type === 'inventory'
-        ? 'Kolom Available Stock / Qty Store <span class="text-rose-600">*</span>'
-        : 'Kolom Unrestricted / Qty Stok Gudang Pusat <span class="text-rose-600">*</span>';
+        ? 'Kolom Available Stock / Qty <span class="text-rose-600">*</span>'
+        : 'Kolom Stok Gudang Pusat (Unrestricted) <span class="text-rose-600">*</span>';
 
       document.getElementById('confirm-mapping-btn').onclick = () => {
         const artCol = selArt.value;
@@ -1058,17 +1082,22 @@
       modal.classList.remove('flex');
     }
 
-    function processInventoryRows(rows, articleCol, descCol, binCol, qtyCol, catCol = '') {
+    function processInventoryRows(rows, articleCol, descCol, binCol, qtyCol, catCol = '', genericCol = '') {
       inventoryByArticle.clear();
+      inventoryByGeneric.clear();
+      inventoryByName.clear();
       const distinctBins = new Set();
 
       for (let i = 0; i < rows.length; i++) {
         const r = rows[i];
         const normArt = normalizeSKU(r[articleCol]);
-        if (!normArt) continue;
-
-        const displayArt = formatDisplaySKU(r[articleCol]);
         const descText = descCol ? String(r[descCol] || '').trim() : '';
+        const normName = normalizeSKUName(descText);
+        if (!normArt && !normName) continue;
+
+        const displayArt = formatDisplaySKU(r[articleCol]) || normName;
+        const rawGeneric = genericCol ? r[genericCol] : r[articleCol];
+        const genCode = extractGenericCode(rawGeneric) || normArt;
         const rawCatText = catCol ? String(r[catCol] || '').trim() : '';
         const rawBin = binCol ? String(r[binCol] || '').trim() : 'DEFAULT-STORE';
         const binName = rawBin || 'TANPA-BIN';
@@ -1076,33 +1105,59 @@
 
         if (binName) distinctBins.add(binName);
 
-        if (!inventoryByArticle.has(normArt)) {
-          inventoryByArticle.set(normArt, {
-            normKey: normArt,
+        const artKey = normArt || `NAME_${normName}`;
+        if (!inventoryByArticle.has(artKey)) {
+          inventoryByArticle.set(artKey, {
+            normKey: artKey,
             article: displayArt,
+            genericCode: genCode,
             desc: descText,
+            normName: normName,
             rawCat: rawCatText,
             totalQty: 0,
             bins: new Map()
           });
         }
 
-        const entry = inventoryByArticle.get(normArt);
+        const entry = inventoryByArticle.get(artKey);
         if (!entry.desc && descText) entry.desc = descText;
+        if (!entry.normName && normName) entry.normName = normName;
         if (!entry.rawCat && rawCatText) entry.rawCat = rawCatText;
         entry.totalQty += qty;
         entry.bins.set(binName, (entry.bins.get(binName) || 0) + qty);
+
+        // Indeks berdasarkan Generic Code
+        if (genCode) {
+          if (!inventoryByGeneric.has(genCode)) {
+            inventoryByGeneric.set(genCode, { totalQty: 0, bins: new Map(), variants: new Set() });
+          }
+          const gEntry = inventoryByGeneric.get(genCode);
+          gEntry.totalQty += qty;
+          gEntry.bins.set(binName, (gEntry.bins.get(binName) || 0) + qty);
+          if (displayArt) gEntry.variants.add(displayArt);
+        }
+
+        // Indeks berdasarkan SKU Name (Article Description)
+        if (normName && normName.length >= 4) {
+          if (!inventoryByName.has(normName)) {
+            inventoryByName.set(normName, { totalQty: 0, bins: new Map(), variants: new Set() });
+          }
+          const nEntry = inventoryByName.get(normName);
+          nEntry.totalQty += qty;
+          nEntry.bins.set(binName, (nEntry.bins.get(binName) || 0) + qty);
+          if (displayArt) nEntry.variants.add(displayArt);
+        }
       }
 
       const badge = document.getElementById('badge-inv-status');
-      badge.textContent = `${inventoryByArticle.size.toLocaleString('id-ID')} SKU | ${distinctBins.size} Bin`;
+      badge.textContent = `${inventoryByGeneric.size.toLocaleString('id-ID')} Generic | ${distinctBins.size} Bin`;
       badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
       document.getElementById('btn-reset-inv').classList.remove('hidden');
 
       const invTimeEl = document.getElementById('inv-last-updated');
       if (invTimeEl) {
         const nowStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-        invTimeEl.textContent = `Diperbarui pukul ${nowStr} WIB`;
+        invTimeEl.textContent = `Diperbarui pukul ${nowStr} WIB (${inventoryByArticle.size.toLocaleString('id-ID')} varian SKU)`;
         invTimeEl.classList.remove('hidden');
       }
 
@@ -1110,38 +1165,46 @@
       currentPage = 1;
       applyFiltersAndRender();
 
-      showToast(`Inventory berhasil diproses: ${inventoryByArticle.size.toLocaleString('id-ID')} SKU di ${distinctBins.size} Bin!`, 'success');
+      showToast(`Inventory berhasil diproses: ${inventoryByGeneric.size.toLocaleString('id-ID')} Generic Code (${inventoryByArticle.size.toLocaleString('id-ID')} varian) di ${distinctBins.size} Bin!`, 'success');
     }
 
-    function processDCRows(rows, articleCol, descCol, qtyCol, catCol = '') {
+    function processDCRows(rows, articleCol, descCol, qtyCol, catCol = '', genericCol = '') {
       dcStockByArticle.clear();
       for (let i = 0; i < rows.length; i++) {
         const r = rows[i];
         const normArt = normalizeSKU(r[articleCol]);
-        if (!normArt) continue;
-
-        const displayArt = formatDisplaySKU(r[articleCol]);
         const descText = descCol ? String(r[descCol] || '').trim() : '';
+        const normName = normalizeSKUName(descText);
+        if (!normArt && !normName) continue;
+
+        const displayArt = formatDisplaySKU(r[articleCol]) || normName;
+        const rawGeneric = genericCol ? r[genericCol] : r[articleCol];
+        const genCode = extractGenericCode(rawGeneric) || normArt;
         const rawCatText = catCol ? String(r[catCol] || '').trim() : '';
         const qty = parseStockNumber(r[qtyCol]);
 
-        if (!dcStockByArticle.has(normArt)) {
-          dcStockByArticle.set(normArt, {
-            normKey: normArt,
+        // Kelompokkan stok Gudang Pusat berdasarkan Generic Code (atau SKU Name jika kode kosong)
+        const groupKey = genCode || `NAME_${normName}`;
+        if (!dcStockByArticle.has(groupKey)) {
+          dcStockByArticle.set(groupKey, {
+            normKey: groupKey,
             article: displayArt,
+            genericCode: genCode || '-',
             desc: descText,
+            normName: normName,
             rawCat: rawCatText,
             dcQty: 0
           });
         }
-        const entry = dcStockByArticle.get(normArt);
+        const entry = dcStockByArticle.get(groupKey);
         if (!entry.desc && descText) entry.desc = descText;
+        if (!entry.normName && normName) entry.normName = normName;
         if (!entry.rawCat && rawCatText) entry.rawCat = rawCatText;
         entry.dcQty += qty;
       }
 
       const badge = document.getElementById('badge-dc-status');
-      badge.textContent = `${dcStockByArticle.size.toLocaleString('id-ID')} SKU Pusat`;
+      badge.textContent = `${dcStockByArticle.size.toLocaleString('id-ID')} Generic Pusat`;
       badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300';
       document.getElementById('btn-reset-dc').classList.remove('hidden');
 
@@ -1156,11 +1219,13 @@
       currentPage = 1;
       applyFiltersAndRender();
 
-      showToast(`Stok Gudang Pusat (${dcStockByArticle.size.toLocaleString('id-ID')} SKU) berhasil dicocokkan dengan Bin Store!`, 'success');
+      showToast(`Stok Gudang Pusat (${dcStockByArticle.size.toLocaleString('id-ID')} Generic Code) berhasil dicocokkan via Generic Code & SKU Name!`, 'success');
     }
 
     function clearInventoryData() {
       inventoryByArticle.clear();
+      inventoryByGeneric.clear();
+      inventoryByName.clear();
       binSummaryList = [];
       document.getElementById('input-inv-file').value = '';
       const badge = document.getElementById('badge-inv-status');
@@ -1187,84 +1252,135 @@
     }
 
     // =========================================================================
-    // COMPARE LANGSUNG: INVENTORY BIN STORE VS GUDANG PUSAT (DC)
+    // COMPARE LANGSUNG: GENERIC CODE & SKU NAME (BIN STORE VS GUDANG PUSAT)
     // =========================================================================
     function recalculateCompareMetrics(explicitBinCount = null) {
       combinedArticles = [];
       combinedIndexMap.clear();
 
-      const allKeys = new Set([
-        ...Array.from(dcStockByArticle.keys()),
-        ...Array.from(inventoryByArticle.keys())
-      ]);
+      const matchedInvGenerics = new Set();
+      const matchedInvNames = new Set();
 
-      let roReadyCount = 0;       // Ada di Pusat (>0) && Kosong di Store (0) -> REPEAT ORDER
-      let dcAvailSkuCount = 0;    // Total SKU dengan stok Pusat > 0
+      let roReadyCount = 0;       // Ada di Pusat (>0) && Tidak Ada di Store (baik Generic Code maupun SKU Name)
+      let dcAvailSkuCount = 0;    // Total Generic Code dengan stok Pusat > 0
       let dcTotalPcs = 0;
-      let storeInDCCount = 0;     // Ada di Pusat (>0) && Ada di Store (>0)
-      let storeTotalSkuCount = 0; // Total SKU dengan stok Store > 0
+      let storeInDCCount = 0;     // Ada di Pusat (>0) && Sudah Tersedia di Store (>0)
+      let storeTotalSkuCount = 0; // Total SKU / Generic di Store > 0
       let storeTotalPcs = 0;
       let onlyInStoreCount = 0;   // Ada di Store (>0) tapi Kosong/Tidak ada di Pusat
 
-      allKeys.forEach(normKey => {
-        const dcObj = dcStockByArticle.get(normKey);
-        const invObj = inventoryByArticle.get(normKey);
+      // 1. Evaluasi setiap Generic Code / SKU Name yang tersedia di Gudang Pusat
+      dcStockByArticle.forEach((dcObj, groupKey) => {
+        const dcQty = dcObj.dcQty || 0;
+        if (dcQty <= 0) return;
 
-        const dcQty = dcObj ? dcObj.dcQty : 0;
-        const storeQty = invObj ? invObj.totalQty : 0;
+        // Cek ketersediaan di Store melalui 3 lapisan: Full Article -> Generic Code -> SKU Name
+        const invExact = inventoryByArticle.get(dcObj.normKey);
+        const invGen = dcObj.genericCode && dcObj.genericCode !== '-' ? inventoryByGeneric.get(dcObj.genericCode) : null;
+        const invName = dcObj.normName ? inventoryByName.get(dcObj.normName) : null;
 
-        // Lewati baris yang 0 di kedua tempat
-        if (dcQty <= 0 && storeQty <= 0) return;
+        let matchedInv = null;
+        let matchMethod = '';
+        if (invGen && invGen.totalQty > 0) {
+          matchedInv = invGen;
+          matchMethod = 'Generic Code';
+        } else if (invExact && invExact.totalQty > 0) {
+          matchedInv = invExact;
+          matchMethod = 'Kode Artikel';
+        } else if (invName && invName.totalQty > 0) {
+          matchedInv = invName;
+          matchMethod = 'SKU Name';
+        }
 
-        const articleCode = (dcObj && dcObj.article) || (invObj && invObj.article) || normKey;
-        const descText = (dcObj && dcObj.desc) || (invObj && invObj.desc) || '-';
-        const rawExcelCat = (dcObj && dcObj.rawCat) || (invObj && invObj.rawCat) || '';
-        const catInfo = classifyProductCategory(descText, rawExcelCat);
+        if (dcObj.genericCode && dcObj.genericCode !== '-') matchedInvGenerics.add(dcObj.genericCode);
+        if (dcObj.normName) matchedInvNames.add(dcObj.normName);
+
+        const storeQty = matchedInv ? matchedInv.totalQty : 0;
+        const descText = dcObj.desc || '-';
+        const catInfo = classifyProductCategory(descText, dcObj.rawCat || '');
 
         let binArr = [];
         let binStr = '';
-        if (invObj && storeQty > 0) {
-          invObj.bins.forEach((bQty, bName) => {
+        let variantList = [];
+        if (matchedInv && storeQty > 0) {
+          matchedInv.bins.forEach((bQty, bName) => {
             if (bQty > 0) binArr.push({ bin: bName, qty: bQty });
           });
           binArr.sort((a, b) => b.qty - a.qty);
           binStr = binArr.map(x => `${x.bin} (${x.qty})`).join(', ');
+          if (matchedInv.variants) {
+            variantList = Array.from(matchedInv.variants);
+          }
         }
 
         const isRepeatOrder = dcQty > 0 && storeQty <= 0;
 
-        if (dcQty > 0) {
-          dcAvailSkuCount++;
-          dcTotalPcs += dcQty;
-          if (storeQty <= 0) {
-            roReadyCount++;
-          } else {
-            storeInDCCount++;
-          }
-        } else if (storeQty > 0) {
-          onlyInStoreCount++;
-        }
-
-        if (storeQty > 0) {
-          storeTotalSkuCount++;
-          storeTotalPcs += storeQty;
+        dcAvailSkuCount++;
+        dcTotalPcs += dcQty;
+        if (isRepeatOrder) {
+          roReadyCount++;
+        } else {
+          storeInDCCount++;
         }
 
         const item = {
-          na: normKey,
-          a: articleCode,
+          na: groupKey,
+          a: dcObj.article,
+          gen: dcObj.genericCode,
           d: descText,
           cat: catInfo.category,
           subCat: catInfo.subCategory,
           stock: storeQty,
           bins: binArr,
           binStr: binStr,
+          variants: variantList,
+          matchMethod: matchMethod,
           dcStock: dcQty,
           isRO: isRepeatOrder
         };
 
-        combinedIndexMap.set(normKey, combinedArticles.length);
+        combinedIndexMap.set(groupKey, combinedArticles.length);
         combinedArticles.push(item);
+      });
+
+      // 2. Tambahkan item yang ada di Inventory Store (untuk tab Semua Inventory Store)
+      inventoryByArticle.forEach((invObj, artKey) => {
+        if (invObj.totalQty <= 0) return;
+        storeTotalSkuCount++;
+        storeTotalPcs += invObj.totalQty;
+
+        const isCoveredByDC =
+          (invObj.genericCode && matchedInvGenerics.has(invObj.genericCode)) ||
+          (invObj.normName && matchedInvNames.has(invObj.normName));
+
+        if (!isCoveredByDC) {
+          onlyInStoreCount++;
+          const descText = invObj.desc || '-';
+          const catInfo = classifyProductCategory(descText, invObj.rawCat || '');
+          const binArr = [];
+          invObj.bins.forEach((bQty, bName) => {
+            if (bQty > 0) binArr.push({ bin: bName, qty: bQty });
+          });
+          binArr.sort((a, b) => b.qty - a.qty);
+
+          const item = {
+            na: `STORE_${artKey}`,
+            a: invObj.article,
+            gen: invObj.genericCode || '-',
+            d: descText,
+            cat: catInfo.category,
+            subCat: catInfo.subCategory,
+            stock: invObj.totalQty,
+            bins: binArr,
+            binStr: binArr.map(x => `${x.bin} (${x.qty})`).join(', '),
+            variants: [invObj.article],
+            matchMethod: 'Hanya Store',
+            dcStock: 0,
+            isRO: false
+          };
+          combinedIndexMap.set(item.na, combinedArticles.length);
+          combinedArticles.push(item);
+        }
       });
 
       // Urutkan default: Prioritas Repeat Order dengan stok Pusat terbanyak di atas
@@ -1272,7 +1388,6 @@
         if (x.isRO !== y.isRO) return x.isRO ? -1 : 1;
         return y.dcStock - x.dcStock || y.stock - x.stock;
       });
-      // Rebuild index map setelah sort
       combinedIndexMap.clear();
       combinedArticles.forEach((it, idx) => combinedIndexMap.set(it.na, idx));
 
@@ -1578,8 +1693,8 @@
       thead.innerHTML = `
         <tr class="bg-gradient-to-r from-[#EFF6FF] to-sky-50 border-b border-[#DCE6F2] text-[11px] font-bold uppercase tracking-wider text-[#0F4C81]">
           <th class="py-3 px-3.5">No</th>
-          <th class="py-3 px-3.5">Article / SKU</th>
-          <th class="py-3 px-3.5">Deskripsi Barang &amp; Kategori</th>
+          <th class="py-3 px-3.5">Generic Code &amp; Article</th>
+          <th class="py-3 px-3.5">SKU Name (Deskripsi) &amp; Kategori</th>
           <th class="py-3 px-3.5 text-center">Stok Store (Bin)</th>
           <th class="py-3 px-3.5">Lokasi Bin Store</th>
           <th class="py-3 px-3.5 text-center">Stok Gudang Pusat</th>
@@ -1658,7 +1773,7 @@
         const actionCommandBadge = item.isRO
           ? `<span class="fast-moving-shimmer inline-flex items-center gap-1 px-2.5 py-1 rounded-md border bg-gradient-to-r from-amber-500 to-orange-500 text-white border-amber-400 font-extrabold text-[11px] shadow-2xs">🚚 REPEAT ORDER</span>`
           : (item.stock > 0 && item.dcStock > 0
-              ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border bg-emerald-50 text-emerald-700 border-emerald-200 font-bold text-[11px]">✓ STOK AMAN</span>`
+              ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border bg-emerald-50 text-emerald-700 border-emerald-200 font-bold text-[11px]" title="Cocok via ${item.matchMethod}">✓ STOK AMAN</span>`
               : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border bg-slate-100 text-slate-600 border-slate-200 font-semibold text-[11px]">HANYA DI STORE</span>`);
 
         const catBadgeColors = {
@@ -1675,7 +1790,8 @@
           <tr class="animate-fade-up hover:bg-[#EFF6FF]/75 transition" style="animation-delay: ${delay}s;">
             <td class="py-3 px-3.5 align-top font-mono text-xs text-[#475569]">${i + 1}</td>
             <td class="py-3 px-3.5 align-top">
-              <div class="font-mono font-bold text-[#0F172A] text-xs">${item.a}</div>
+              <div class="font-mono font-extrabold text-[#0F4C81] text-xs">Gen: ${item.gen || item.a}</div>
+              ${item.a && item.a !== item.gen ? `<div class="font-mono text-[11px] text-[#475569] mt-0.5">Art: ${item.a}</div>` : ''}
             </td>
             <td class="py-3 px-3.5 align-top max-w-sm">
               <div class="font-semibold text-[#0F172A] text-xs leading-snug">${item.d || '-'}</div>
@@ -1811,13 +1927,15 @@
 
         const exportRows = filteredArticles.map((item, idx) => ({
           No: idx + 1,
-          Article: item.a,
+          Generic_Code: item.gen || item.a,
+          Article_Code: item.a,
           Kategori: item.cat,
           Sub_Kategori: item.subCat,
-          Deskripsi_Barang: item.d,
+          SKU_Name_Deskripsi: item.d,
           Total_Stok_Store: item.stock,
           Lokasi_Bin_Store: item.binStr || '-',
           Stok_Gudang_Pusat: item.dcStock,
+          Cocok_Berdasarkan: item.matchMethod || '-',
           Perintah_Tindakan: item.isRO ? 'REPEAT ORDER' : (item.stock > 0 && item.dcStock > 0 ? 'STOK STORE AMAN' : 'HANYA DI STORE')
         }));
 
