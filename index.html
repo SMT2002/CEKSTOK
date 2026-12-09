@@ -300,11 +300,15 @@
             Upload tarikan harian <code class="bg-amber-50 text-amber-900 px-1.5 py-0.5 rounded font-mono text-[11px] font-semibold">Data Stock ...xlsx</code> (kolom <b class="text-amber-800">Unrestricted</b>). Artikel yang <b>ada stoknya di Pusat</b> namun <b>kosong di Bin store</b> langsung muncul sebagai perintah <b class="text-amber-700">REPEAT ORDER</b>.
           </p>
           <div id="dc-last-updated" class="text-[11px] text-amber-800 font-semibold mt-2 hidden"></div>
+          <div id="dc-col-switcher-wrap" class="mt-2 hidden flex items-center gap-2 text-[11px]">
+            <label for="dc-quick-col-select" class="font-bold text-amber-900 shrink-0">Kolom Qty Pusat:</label>
+            <select id="dc-quick-col-select" class="flex-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 font-mono font-bold text-amber-950 outline-none"></select>
+          </div>
         </div>
 
         <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
           <label class="btn-press flex-1 cursor-pointer inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#F59E0B] to-[#8B5CF6] hover:from-[#D97706] hover:to-[#7C3AED] text-white text-xs font-bold shadow-sm transition">
-            <i data-lucide="building-2" class="w-4 h-4 text-white"></i>
+            <i data-lucide="warehouse" class="w-4 h-4 text-white"></i>
             <span>Upload Stok Gudang Pusat (.xlsx)</span>
             <input type="file" id="input-dc-file" accept=".xlsx,.xls,.csv" class="hidden" />
           </label>
@@ -318,31 +322,34 @@
 
     <!-- KPI Summary Cards -->
     <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-      <div onclick="switchTab('ro_ready')" class="card-dynamic cursor-pointer bg-gradient-to-br from-amber-50 via-white to-orange-50/80 rounded-2xl border-2 border-amber-400 hover:border-amber-500 p-3.5 shadow-2xs relative overflow-hidden" title="Ada di Gudang Pusat (>0) + Tidak Ada di Bin Store (0)">
-        <div class="flex items-center justify-between text-[#D97706] mb-1">
-          <span class="text-[11px] font-extrabold uppercase tracking-wider">Perintah Repeat Order</span>
+      <!-- Perintah Repeat Order -->
+      <div onclick="switchTab('ro_ready')" class="card-dynamic cursor-pointer bg-gradient-to-br from-amber-50 via-white to-orange-50/70 rounded-2xl border-2 border-amber-400 hover:border-amber-500 p-3.5 shadow-2xs relative overflow-hidden">
+        <div class="flex items-center justify-between text-[#B45309] mb-1">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider">Repeat Order</span>
           <span class="w-6 h-6 rounded-lg bg-amber-100 text-[#D97706] flex items-center justify-center">
             <i data-lucide="truck" class="w-3.5 h-3.5"></i>
           </span>
         </div>
-        <div id="kpi-ro-ready-count" class="text-xl sm:text-2xl font-extrabold text-[#D97706] font-mono">0</div>
-        <div id="kpi-ro-ready-sub" class="text-[11px] text-amber-800 font-semibold mt-0.5">Kosong Store &amp; Ada Pusat</div>
+        <div id="kpi-ro-ready-count" class="text-xl sm:text-2xl font-extrabold text-[#B45309] font-mono">0</div>
+        <div id="kpi-ro-ready-sub" class="text-[11px] text-amber-800 font-semibold mt-0.5">Kosong Store &amp; Ready Pusat</div>
       </div>
 
+      <!-- Ready di Gudang Pusat -->
       <div onclick="switchTab('dc_ready')" class="card-dynamic cursor-pointer bg-white rounded-2xl border border-[#DCE6F2] hover:border-[#1D4ED8] p-3.5 shadow-2xs relative overflow-hidden">
         <div class="flex items-center justify-between text-[#0F4C81] mb-1">
-          <span class="text-[11px] font-bold uppercase tracking-wider">Ready Gudang Pusat</span>
+          <span class="text-[11px] font-bold uppercase tracking-wider">Ready Pusat (DC)</span>
           <span class="w-6 h-6 rounded-lg bg-blue-100 text-[#1D4ED8] flex items-center justify-center">
             <i data-lucide="building-2" class="w-3.5 h-3.5"></i>
           </span>
         </div>
         <div id="kpi-dc-avail-count" class="text-xl sm:text-2xl font-extrabold text-[#0F172A] font-mono">0</div>
-        <div id="kpi-dc-total-pcs" class="text-[11px] text-[#475569] mt-0.5">Total Pusat: 0 pcs</div>
+        <div id="kpi-dc-total-pcs" class="text-[11px] text-[#475569] font-medium mt-0.5">Total Pusat: 0 pcs</div>
       </div>
 
+      <!-- Terpenuhi di Bin Store -->
       <div onclick="switchTab('store_in_dc')" class="card-dynamic cursor-pointer bg-gradient-to-br from-emerald-50 via-white to-emerald-50/70 rounded-2xl border border-emerald-300 hover:border-emerald-500 p-3.5 shadow-2xs relative overflow-hidden">
         <div class="flex items-center justify-between text-[#059669] mb-1">
-          <span class="text-[11px] font-extrabold uppercase tracking-wider">Stok Store Aman</span>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider">Terpenuhi Store</span>
           <span class="w-6 h-6 rounded-lg bg-emerald-100 text-[#059669] flex items-center justify-center">
             <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
           </span>
@@ -351,55 +358,65 @@
         <div id="kpi-store-matched-sub" class="text-[11px] text-emerald-700 font-semibold mt-0.5">Ada di Pusat &amp; Bin Store</div>
       </div>
 
+      <!-- Total Inventory Bin Store -->
       <div onclick="switchTab('all_store')" class="card-dynamic cursor-pointer bg-gradient-to-br from-sky-50 via-white to-sky-50/70 rounded-2xl border border-sky-200 hover:border-sky-400 p-3.5 shadow-2xs relative overflow-hidden">
         <div class="flex items-center justify-between text-[#0284C7] mb-1">
-          <span class="text-[11px] font-bold uppercase tracking-wider">Total SKU Bin Store</span>
+          <span class="text-[11px] font-bold uppercase tracking-wider">Total SKU Store</span>
           <span class="w-6 h-6 rounded-lg bg-sky-100 text-[#0284C7] flex items-center justify-center">
-            <i data-lucide="package-check" class="w-3.5 h-3.5"></i>
+            <i data-lucide="package" class="w-3.5 h-3.5"></i>
           </span>
         </div>
         <div id="kpi-store-total-count" class="text-xl sm:text-2xl font-extrabold text-[#0F172A] font-mono">0</div>
         <div id="kpi-store-total-pcs" class="text-[11px] text-[#0284C7] font-medium mt-0.5">Total Store: 0 pcs</div>
       </div>
 
-      <div onclick="switchTab('bins')" class="card-dynamic cursor-pointer bg-gradient-to-br from-violet-50 via-white to-slate-50 rounded-2xl border border-violet-200 hover:border-violet-400 p-3.5 shadow-2xs relative overflow-hidden">
+      <!-- Lokasi Bin Store -->
+      <div onclick="switchTab('bins')" class="card-dynamic cursor-pointer bg-gradient-to-br from-violet-50 via-white to-violet-50/70 rounded-2xl border border-violet-200 hover:border-violet-400 p-3.5 shadow-2xs relative overflow-hidden">
         <div class="flex items-center justify-between text-[#7C3AED] mb-1">
-          <span class="text-[11px] font-bold uppercase tracking-wider">Lokasi Bin Aktif</span>
+          <span class="text-[11px] font-bold uppercase tracking-wider">Lokasi Bin</span>
           <span class="w-6 h-6 rounded-lg bg-violet-100 text-[#7C3AED] flex items-center justify-center">
             <i data-lucide="warehouse" class="w-3.5 h-3.5"></i>
           </span>
         </div>
         <div id="kpi-bin-count" class="text-xl sm:text-2xl font-extrabold text-[#0F172A] font-mono">0</div>
-        <div id="kpi-only-store-sub" class="text-[11px] text-violet-800 font-medium mt-0.5">Hanya di Store: 0 SKU</div>
+        <div id="kpi-only-store-sub" class="text-[11px] text-violet-700 font-medium mt-0.5">Hanya di Store: 0 SKU</div>
       </div>
     </section>
 
-    <!-- Visual Analytics Bar -->
+    <!-- Visual Progress Bar: Persentase Kelengkapan Stok & Batas Aman -->
     <section class="bg-white rounded-2xl border border-[#DCE6F2] p-4 shadow-2xs space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span class="font-bold text-[#0F4C81] flex items-center gap-1.5">
-          <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-[#F59E0B]"></i>
-          Kelengkapan Stok Store vs Gudang Pusat (Batas Aman)
-        </span>
+      <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-2">
-          <label for="safety-threshold-input" class="text-[11px] font-bold text-[#0F4C81] flex items-center gap-1 bg-blue-50 px-2 py-1 rounded-lg border border-blue-200">
-            <span>Target Batas Aman:</span>
-            <input type="number" id="safety-threshold-input" value="80" min="1" max="100" class="w-12 px-1 py-0.5 rounded bg-white border border-blue-300 text-center font-mono font-extrabold text-[#0F4C81] outline-none" />
-            <span>%</span>
-          </label>
+          <span class="font-bold text-xs sm:text-sm text-[#0F4C81] flex items-center gap-1.5">
+            <i data-lucide="shield-check" class="w-4 h-4 text-[#10B981]"></i>
+            Persentase Kelengkapan Stok Store vs Gudang Pusat
+          </span>
           <span id="stock-completeness-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200">
             Menunggu Upload Data
           </span>
-          <span id="bar-dc-label" class="font-mono font-semibold text-[#475569]">Menunggu upload Inventory Bin &amp; Gudang Pusat</span>
+        </div>
+
+        <div class="flex items-center gap-2 text-xs">
+          <label for="safety-threshold-input" class="font-bold text-[#0F4C81]">Target Batas Aman:</label>
+          <div class="inline-flex items-center gap-1 bg-blue-50 border border-blue-200 rounded-lg px-2 py-1">
+            <input type="number" id="safety-threshold-input" value="80" min="1" max="100" class="w-12 bg-transparent font-mono font-extrabold text-[#0F4C81] text-center outline-none" />
+            <span class="font-bold text-[#0F4C81]">%</span>
+          </div>
         </div>
       </div>
-      <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden flex p-0.5 border border-[#DCE6F2]">
-        <div id="bar-dc-ok" class="bg-gradient-to-r from-[#10B981] to-[#059669] h-full rounded-l-full transition-all duration-700 ease-out" style="width: 0%" title="Sudah Ada di Store (Stok Terpenuhi)"></div>
-        <div id="bar-dc-ready" class="bg-gradient-to-r from-[#F59E0B] to-[#EA580C] h-full rounded-r-full transition-all duration-700 ease-out" style="width: 0%" title="Perintah Repeat Order (Kosong Store)"></div>
+
+      <div class="flex items-center justify-between text-xs text-[#475569]">
+        <span id="bar-dc-label" class="font-medium">Menunggu upload Inventory Bin &amp; Gudang Pusat</span>
+        <div class="font-mono font-bold">
+          <span class="text-emerald-600">Terpenuhi: <span id="completeness-pct-text">0.0%</span></span>
+          <span class="mx-1.5 text-slate-300">|</span>
+          <span class="text-amber-600">Repeat Order: <span id="missing-pct-text">0.0%</span></span>
+        </div>
       </div>
-      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#475569]">
-        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#10B981]"></span> <b class="text-emerald-700">Kelengkapan Stok Store: <span id="completeness-pct-text" class="font-mono">0.0%</span></b> (Sudah Ada di Bin Store)</span>
-        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#F59E0B]"></span> <b class="text-amber-700">Kekurangan / Repeat Order: <span id="missing-pct-text" class="font-mono">0.0%</span></b> (Ready di Pusat, Kosong di Store)</span>
+
+      <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden flex p-0.5 border border-[#DCE6F2]">
+        <div id="bar-dc-ok" class="bg-gradient-to-r from-[#10B981] to-[#34D399] h-full rounded-l-full transition-all duration-700 ease-out" style="width: 0%" title="Terpenuhi di Store"></div>
+        <div id="bar-dc-ready" class="bg-gradient-to-r from-[#F59E0B] to-[#FB923C] h-full rounded-r-full transition-all duration-700 ease-out" style="width: 0%" title="Perintah Repeat Order"></div>
       </div>
     </section>
 
@@ -417,18 +434,18 @@
 
           <button onclick="switchTab('dc_ready')" id="tab-dc_ready" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-[#475569] hover:text-[#0F4C81] flex items-center gap-2 whitespace-nowrap transition">
             <i data-lucide="building-2" class="w-4 h-4 text-[#1D4ED8]"></i>
-            <span>Semua Ready Gudang Pusat</span>
+            <span>Ready Gudang Pusat</span>
             <span id="tab-badge-dc_ready" class="px-2 py-0.5 text-[11px] rounded-full bg-blue-100 text-[#0F4C81] font-mono font-bold">0</span>
           </button>
 
           <button onclick="switchTab('store_in_dc')" id="tab-store_in_dc" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-[#475569] hover:text-[#059669] flex items-center gap-2 whitespace-nowrap transition">
-            <i data-lucide="check-circle-2" class="w-4 h-4 text-[#10B981]"></i>
-            <span>Aman di Store (Ada di Pusat)</span>
+            <i data-lucide="package-check" class="w-4 h-4 text-[#10B981]"></i>
+            <span>Stok Store Aman</span>
             <span id="tab-badge-store_in_dc" class="px-2 py-0.5 text-[11px] rounded-full bg-emerald-100 text-[#059669] font-mono font-bold">0</span>
           </button>
 
           <button onclick="switchTab('all_store')" id="tab-all_store" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-[#475569] hover:text-[#0284C7] flex items-center gap-2 whitespace-nowrap transition">
-            <i data-lucide="package-check" class="w-4 h-4 text-[#0EA5E9]"></i>
+            <i data-lucide="layers-3" class="w-4 h-4 text-[#0EA5E9]"></i>
             <span>Semua Inventory Store</span>
             <span id="tab-badge-all_store" class="px-2 py-0.5 text-[11px] rounded-full bg-sky-100 text-[#0284C7] font-mono font-bold">0</span>
           </button>
@@ -448,26 +465,26 @@
         </div>
       </div>
 
-      <!-- Search & Filter Bar -->
-      <div id="workspace-filter-bar" class="p-4 bg-white border-b border-[#DCE6F2] space-y-3">
-        <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
-          <div class="flex-1 relative">
+      <!-- Search & Filter Controls -->
+      <div class="p-4 bg-white border-b border-[#DCE6F2] space-y-3">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+          <div class="lg:col-span-5 relative">
             <i data-lucide="search" class="w-4 h-4 text-[#475569] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-            <input type="text" id="search-input" placeholder="Cari Kode Article, Nama Barang, atau Lokasi Bin..." class="w-full pl-10 pr-9 py-2.5 rounded-xl border border-[#DCE6F2] bg-[#F4F8FD] focus:bg-white text-xs sm:text-sm text-[#0F172A] placeholder-[#475569]/70 focus:ring-2 focus:ring-[#2563EB] focus:border-[#2563EB] outline-none transition" />
+            <input type="text" id="search-input" placeholder="Cari Kode Article, Nama Barang, Kategori, atau Lokasi Bin..." class="w-full pl-10 pr-9 py-2.5 rounded-xl border border-[#DCE6F2] bg-[#F4F8FD] focus:bg-white text-xs sm:text-sm text-[#0F172A] placeholder-[#475569]/70 focus:ring-2 focus:ring-[#2563EB] focus:border-[#2563EB] outline-none transition" />
             <button onclick="clearSearch()" id="btn-clear-search" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-[#475569] hover:text-[#0F4C81]">
               <i data-lucide="x-circle" class="w-4 h-4"></i>
             </button>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
-            <select id="filter-category" class="rounded-xl border border-[#DCE6F2] px-3 py-2 text-xs font-bold text-[#0F4C81] bg-blue-50/70 focus:bg-white focus:ring-2 focus:ring-[#2563EB] outline-none">
+          <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <select id="filter-category" class="rounded-xl border border-[#DCE6F2] px-3 py-2 text-xs font-semibold text-[#0F172A] bg-[#F4F8FD] focus:bg-white focus:ring-2 focus:ring-[#2563EB] outline-none">
               <option value="">Kategori: Semua</option>
-              <option value="Apparel">👕 Apparel (Jaket, Kaos, Kemeja, Celana)</option>
-              <option value="Bags">🎒 Bags (Carrier, Daypack, Waistbag)</option>
-              <option value="Footwear">👟 Footwear (Sepatu & Sandal)</option>
-              <option value="Headwear & Accessories">🧢 Headwear & Aksesoris (Topi, Jam, Sarung Tangan)</option>
-              <option value="Camp & Equipment">⛺ Camp & Equipment (Tenda, Sleeping Bag, Alat)</option>
-              <option value="Lainnya">📦 Lainnya</option>
+              <option value="Apparel">Apparel</option>
+              <option value="Bags">Bags</option>
+              <option value="Footwear">Footwear</option>
+              <option value="Headwear & Accessories">Headwear &amp; Accessories</option>
+              <option value="Camp & Equipment">Camp &amp; Equipment</option>
+              <option value="Lainnya">Lainnya</option>
             </select>
 
             <select id="filter-subcat" class="rounded-xl border border-[#DCE6F2] px-3 py-2 text-xs font-semibold text-[#0F172A] bg-[#F4F8FD] focus:bg-white focus:ring-2 focus:ring-[#2563EB] outline-none">
@@ -475,39 +492,42 @@
             </select>
 
             <select id="filter-min-dc" class="rounded-xl border border-[#DCE6F2] px-3 py-2 text-xs font-semibold text-[#0F172A] bg-[#F4F8FD] focus:bg-white focus:ring-2 focus:ring-[#2563EB] outline-none">
-              <option value="0">Stok Pusat: Semua (&gt;0)</option>
-              <option value="2">Stok Pusat &ge; 2 pcs</option>
+              <option value="0">Stok Pusat: Semua (&ge; 1 pcs)</option>
+              <option value="3">Stok Pusat &ge; 3 pcs</option>
               <option value="5">Stok Pusat &ge; 5 pcs</option>
               <option value="10">Stok Pusat &ge; 10 pcs</option>
+              <option value="20">Stok Pusat &ge; 20 pcs</option>
             </select>
-
-            <div class="text-xs text-[#475569] px-2">
-              Menampilkan <b id="filtered-count-label" class="text-[#0F4C81] font-mono">0</b> data
-            </div>
           </div>
         </div>
 
         <!-- Quick Category Pills (Apparel sampai Footwear) -->
-        <div id="category-quick-pills" class="flex flex-wrap items-center gap-1.5 pt-1 text-xs">
-          <span class="text-[#475569] font-semibold mr-1">Filter Cepat Kategori:</span>
-          <button onclick="setQuickCategory('')" data-cat-pill="" class="cat-pill btn-press px-2.5 py-1 rounded-lg bg-[#0F4C81] text-white font-bold transition">
-            Semua
-          </button>
-          <button onclick="setQuickCategory('Apparel')" data-cat-pill="Apparel" class="cat-pill btn-press px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0F4C81] border border-blue-200 font-semibold transition">
-            👕 Apparel
-          </button>
-          <button onclick="setQuickCategory('Bags')" data-cat-pill="Bags" class="cat-pill btn-press px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-semibold transition">
-            🎒 Bags
-          </button>
-          <button onclick="setQuickCategory('Footwear')" data-cat-pill="Footwear" class="cat-pill btn-press px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold transition">
-            👟 Footwear
-          </button>
-          <button onclick="setQuickCategory('Headwear & Accessories')" data-cat-pill="Headwear & Accessories" class="cat-pill btn-press px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold transition">
-            🧢 Headwear & Aksesoris
-          </button>
-          <button onclick="setQuickCategory('Camp & Equipment')" data-cat-pill="Camp & Equipment" class="cat-pill btn-press px-2.5 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 font-semibold transition">
-            ⛺ Camp & Equipment
-          </button>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div id="category-quick-pills" class="flex flex-wrap items-center gap-1.5 pt-1 text-xs">
+            <span class="text-[#475569] font-semibold mr-1">Filter Cepat Kategori:</span>
+            <button onclick="setQuickCategory('')" data-cat-pill="" class="cat-pill btn-press px-2.5 py-1 rounded-lg bg-[#0F4C81] text-white font-bold transition">
+              Semua
+            </button>
+            <button onclick="setQuickCategory('Apparel')" data-cat-pill="Apparel" class="cat-pill btn-press px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0F4C81] border border-blue-200 font-semibold transition">
+              👕 Apparel
+            </button>
+            <button onclick="setQuickCategory('Bags')" data-cat-pill="Bags" class="cat-pill btn-press px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-semibold transition">
+              🎒 Bags
+            </button>
+            <button onclick="setQuickCategory('Footwear')" data-cat-pill="Footwear" class="cat-pill btn-press px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold transition">
+              👟 Footwear
+            </button>
+            <button onclick="setQuickCategory('Headwear & Accessories')" data-cat-pill="Headwear & Accessories" class="cat-pill btn-press px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold transition">
+              🧢 Headwear &amp; Aksesoris
+            </button>
+            <button onclick="setQuickCategory('Camp & Equipment')" data-cat-pill="Camp & Equipment" class="cat-pill btn-press px-2.5 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 font-semibold transition">
+              ⛺ Camp &amp; Equipment
+            </button>
+          </div>
+
+          <div class="text-xs text-[#475569]">
+            Menampilkan <b id="filtered-count-label" class="text-[#0F4C81] font-mono">0</b> data sesuai filter
+          </div>
         </div>
       </div>
 
@@ -592,6 +612,7 @@
     let inventoryByGeneric = new Map(); // genericCode -> { totalQty, bins: Map, variants: Set }
     let inventoryByName = new Map();    // normSkuName -> { totalQty, bins: Map, variants: Set }
     let dcStockByArticle = new Map();   // normKey -> { article, genericCode, desc, normName, dcQty }
+    let lastDCParseCache = null;        // Simpan raw rows DC agar bisa ganti kolom Qty instan
     let combinedArticles = [];          // Gabungan hasil compare DC vs Store (by Generic Code & SKU Name)
     let combinedIndexMap = new Map();   // normKey -> index in combinedArticles
     let binSummaryList = [];
@@ -628,8 +649,11 @@
     });
 
     function setupEventListeners() {
-      document.getElementById('input-inv-file').addEventListener('change', (e) => handleAuxiliaryUpload(e, 'inventory'));
-      document.getElementById('input-dc-file').addEventListener('change', (e) => handleAuxiliaryUpload(e, 'dc'));
+      const invInput = document.getElementById('input-inv-file');
+      if (invInput) invInput.addEventListener('change', (e) => handleAuxiliaryUpload(e, 'inventory'));
+
+      const dcInput = document.getElementById('input-dc-file');
+      if (dcInput) dcInput.addEventListener('change', (e) => handleAuxiliaryUpload(e, 'dc'));
 
       const thresholdInput = document.getElementById('safety-threshold-input');
       if (thresholdInput) {
@@ -643,1311 +667,52 @@
       }
 
       let searchTimeout;
-      document.getElementById('search-input').addEventListener('input', (e) => {
-        document.getElementById('btn-clear-search').classList.toggle('hidden', !e.target.value);
-        clearTimeout(searchTimeout);
-        searchTimeout = setTimeout(() => {
+      const searchInput = document.getElementById('search-input');
+      if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+          const clearBtn = document.getElementById('btn-clear-search');
+          if (clearBtn) clearBtn.classList.toggle('hidden', !e.target.value);
+          clearTimeout(searchTimeout);
+          searchTimeout = setTimeout(() => {
+            currentPage = 1;
+            applyFiltersAndRender();
+          }, 150);
+        });
+      }
+
+      const minDcSelect = document.getElementById('filter-min-dc');
+      if (minDcSelect) {
+        minDcSelect.addEventListener('change', () => {
           currentPage = 1;
           applyFiltersAndRender();
-        }, 150);
-      });
-
-      document.getElementById('filter-min-dc').addEventListener('change', () => {
-        currentPage = 1;
-        applyFiltersAndRender();
-      });
-
-      document.getElementById('filter-category').addEventListener('change', (e) => {
-        updateSubCategoryDropdown(e.target.value);
-        syncQuickCategoryPills(e.target.value);
-        currentPage = 1;
-        applyFiltersAndRender();
-      });
-
-      document.getElementById('filter-subcat').addEventListener('change', () => {
-        currentPage = 1;
-        applyFiltersAndRender();
-      });
-
-      document.getElementById('page-size-select').addEventListener('change', (e) => {
-        pageSize = parseInt(e.target.value, 10) || 50;
-        currentPage = 1;
-        renderTablePage();
-      });
-    }
-
-    function clearSearch() {
-      document.getElementById('search-input').value = '';
-      document.getElementById('btn-clear-search').classList.add('hidden');
-      currentPage = 1;
-      applyFiltersAndRender();
-    }
-
-    function animateCounter(elementId, startVal, endVal, duration = 600) {
-      const el = document.getElementById(elementId);
-      if (!el) return;
-      if (startVal === endVal) {
-        el.textContent = endVal.toLocaleString('id-ID');
-        return;
-      }
-      const startTime = performance.now();
-      function update(now) {
-        const elapsed = now - startTime;
-        const progress = Math.min(elapsed / duration, 1);
-        const easeOut = 1 - Math.pow(1 - progress, 3);
-        const current = Math.round(startVal + (endVal - startVal) * easeOut);
-        el.textContent = current.toLocaleString('id-ID');
-        if (progress < 1) {
-          requestAnimationFrame(update);
-        } else {
-          el.textContent = endVal.toLocaleString('id-ID');
-        }
-      }
-      requestAnimationFrame(update);
-    }
-
-    function normalizeSKU(val) {
-      if (val === null || val === undefined) return '';
-      let str = String(val).trim().toUpperCase();
-      if (!str) return '';
-      if (/^\d+\.0+$/.test(str)) {
-        str = str.replace(/\.0+$/, '');
-      }
-      if (/^\d+(\.\d+)?E\+\d+$/.test(str)) {
-        const num = Number(str);
-        if (!isNaN(num)) str = num.toFixed(0);
-      }
-      return str.replace(/[\s\-]+/g, '').replace(/^0+/, '');
-    }
-
-    // Ekstrak Generic Code (9 digit induk artikel SAP EIGER, misal 910003705003 -> 910003705)
-    function extractGenericCode(val) {
-      const norm = normalizeSKU(val);
-      if (!norm) return '';
-      if (/^\d{11,15}$/.test(norm)) {
-        return norm.slice(0, 9);
-      }
-      return norm;
-    }
-
-    // Normalisasi SKU Name (Article Description) untuk pencocokan nama barang yang identik
-    function normalizeSKUName(val) {
-      if (val === null || val === undefined) return '';
-      return String(val)
-        .trim()
-        .toUpperCase()
-        .replace(/[^A-Z0-9]+/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-    }
-
-    function formatDisplaySKU(val) {
-      if (val === null || val === undefined) return '';
-      let str = String(val).trim().toUpperCase();
-      if (/^\d+\.0+$/.test(str)) str = str.replace(/\.0+$/, '');
-      if (/^\d+(\.\d+)?E\+\d+$/.test(str)) {
-        const num = Number(str);
-        if (!isNaN(num)) str = num.toFixed(0);
-      }
-      return str;
-    }
-
-    function parseSheetSmartly(sheet) {
-      const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
-      if (!matrix || matrix.length === 0) return [];
-
-      const headerKeywords = ['article', 'material', 'sku', 'kode artikel', 'kode barang', 'matnr', 'item code'];
-      let headerRowIdx = 0;
-
-      for (let r = 0; r < Math.min(matrix.length, 15); r++) {
-        const rowCells = matrix[r].map(c => String(c || '').trim().toLowerCase());
-        const hasArticleHeader = rowCells.some(cell =>
-          headerKeywords.some(kw => cell === kw || cell.includes(kw))
-        );
-        if (hasArticleHeader) {
-          headerRowIdx = r;
-          break;
-        }
+        });
       }
 
-      return XLSX.utils.sheet_to_json(sheet, { range: headerRowIdx, defval: '' });
-    }
-
-    function parseStockNumber(val) {
-      if (val === null || val === undefined || val === '') return 0;
-      if (typeof val === 'number') return isNaN(val) ? 0 : val;
-      const cleaned = String(val).trim().replace(/,/g, '');
-      const n = parseFloat(cleaned);
-      return isNaN(n) ? 0 : n;
-    }
-
-    // Klasifikasi Otomatis Kategori (Apparel sampai Footwear) dari Nama Barang & Kolom Excel
-    function classifyProductCategory(desc, rawExcelCat = '') {
-      const text = `${rawExcelCat} ${desc}`.toUpperCase().trim();
-      const firstToken = (desc || '').toUpperCase().trim().split(/[\s.,/-]+/)[0] || '';
-
-      // 1. Footwear (Sepatu & Sandal)
-      if (
-        ['SNDL', 'SANDAL', 'SHOE', 'SHOES', 'BOOT', 'BOOTS', 'SLIPPER', 'SOCK', 'SOCKS', 'GAITER'].includes(firstToken) ||
-        /\b(SANDAL|SEPATU|SHOE|SHOES|BOOT|BOOTS|SLIPPER|KAOS KAKI|SOCKS|FOOTWEAR)\b/.test(text)
-      ) {
-        let sub = 'Sepatu / Footwear';
-        if (/\b(SNDL|SANDAL|SLIPPER)\b/.test(text)) sub = 'Sandal';
-        else if (/\b(SHOE|SHOES|BOOT|BOOTS)\b/.test(text)) sub = 'Sepatu & Boots';
-        else if (/\b(SOCK|SOCKS|KAOS KAKI|GAITER)\b/.test(text)) sub = 'Kaos Kaki & Gaiter';
-        return { category: 'Footwear', subCategory: sub };
-      }
-
-      // 2. Bags (Tas, Carrier, Daypack, Waistbag, Pouch)
-      if (
-        ['R', 'BAG', 'BAGS', 'PACK', 'BP', 'WB', 'SB', 'TB', 'DB', 'POUCH', 'WALLET', 'CASE', 'SACK'].includes(firstToken) ||
-        /\b(BACKPACK|DAYPACK|CARRIER|WAISTBAG|WAIST BAG|SLING|TRAVEL BAG|DUFFEL|DUFFLE|TOTE|POUCH|DOMPET|WALLET|DRY SACK|RUCKSACK|HYDRATION|TAS)\b/.test(text)
-      ) {
-        let sub = 'Tas & Pack';
-        if (/\b(CARRIER|RUCKSACK|TREKKING)\b/.test(text)) sub = 'Carrier / Gunung';
-        else if (/\b(DAYPACK|BACKPACK|R\.)\b/.test(text)) sub = 'Daypack & Backpack';
-        else if (/\b(WAIST|SLING|SHOULDER|TOTE|BODY)\b/.test(text)) sub = 'Waistbag & Sling';
-        else if (/\b(POUCH|WALLET|DOMPET|CASE|SACK)\b/.test(text)) sub = 'Pouch & Dompet';
-        return { category: 'Bags', subCategory: sub };
-      }
-
-      // 3. Apparel (Jaket, Kemeja, Kaos, Celana, Sweater, Vest, Raincoat)
-      if (
-        ['JKT', 'JACKET', 'SHIRT', 'TSH', 'TSHIRT', 'TEE', 'POLO', 'PNT', 'PANTS', 'SHORT', 'SHORTS', 'SWT', 'SWEATER', 'HD', 'HOODIE', 'VEST', 'JERSEY', 'RAIN', 'RAINCOAT', 'PONCHO', 'BASELAYER'].includes(firstToken) ||
-        /\b(JAKET|JACKET|KEMEJA|SHIRT|KAOS|T-SHIRT|TSHIRT|TEE|POLO|CELANA|PANTS|SHORTS|SWEATER|HOODIE|FLEECE|VEST|ROMPI|JAS HUJAN|RAINCOAT|PONCHO|APPAREL)\b/.test(text)
-      ) {
-        let sub = 'Apparel Umum';
-        if (/\b(JKT|JAKET|JACKET|WINDBREAKER|WINDPROOF|PARKA|RAINCOAT|PONCHO)\b/.test(text)) sub = 'Jaket & Raincoat';
-        else if (/\b(SHIRT|KEMEJA|FLANNEL)\b/.test(text)) sub = 'Kemeja';
-        else if (/\b(TSH|KAOS|T-SHIRT|TSHIRT|TEE|POLO|JERSEY)\b/.test(text)) sub = 'Kaos & Polo';
-        else if (/\b(PNT|CELANA|PANTS|SHORTS|CARGO|JEANS)\b/.test(text)) sub = 'Celana & Shorts';
-        else if (/\b(SWT|SWEATER|HOODIE|FLEECE|VEST|ROMPI)\b/.test(text)) sub = 'Sweater, Hoodie & Vest';
-        return { category: 'Apparel', subCategory: sub };
-      }
-
-      // 4. Headwear & Accessories (Topi, Jam Tangan, Kacamata, Sarung Tangan, Sabuk, Tumbler)
-      if (
-        ['CAP', 'HAT', 'BEANIE', 'WATCH', 'GLOVE', 'GLOVES', 'BELT', 'SUNGLASS', 'GLASSES', 'BUFF', 'BANDANA', 'BOTTLE', 'TUMBLER', 'FLASK', 'KEYCHAIN'].includes(firstToken) ||
-        /\b(TOPI|CAP|HAT|BEANIE|KUPLUK|JAM|WATCH|KACAMATA|SUNGLASS|SARUNG TANGAN|GLOVE|GLOVES|SABUK|BELT|BUFF|BANDANA|BOTOL|BOTTLE|TUMBLER|FLASK|MUG|HEADWEAR|ACCESSORIES)\b/.test(text)
-      ) {
-        let sub = 'Aksesoris';
-        if (/\b(TOPI|CAP|HAT|BEANIE|KUPLUK)\b/.test(text)) sub = 'Topi & Headwear';
-        else if (/\b(JAM|WATCH)\b/.test(text)) sub = 'Jam Tangan';
-        else if (/\b(BOTOL|BOTTLE|TUMBLER|FLASK|MUG)\b/.test(text)) sub = 'Botol & Tumbler';
-        else if (/\b(GLOVE|GLOVES|SARUNG TANGAN|BELT|SABUK|BUFF|SUNGLASS)\b/.test(text)) sub = 'Gloves, Belt & Lainnya';
-        return { category: 'Headwear & Accessories', subCategory: sub };
-      }
-
-      // 5. Camp & Equipment (Tenda, Sleeping Bag, Matras, Kompor, Headlamp, Carabiner, Trekking Pole)
-      if (
-        ['TENT', 'SBG', 'MAT', 'MATTRESS', 'STOVE', 'LAMP', 'HEADLAMP', 'TORCH', 'LANTERN', 'POLE', 'CARABINER', 'ROPE', 'HAMMOCK', 'CHAIR', 'TABLE', 'COOKSET'].includes(firstToken) ||
-        /\b(TENDA|TENT|SLEEPING BAG|MATRAS|MATTRESS|KOMPOR|STOVE|HEADLAMP|SENTER|LANTERN|TREKKING POLE|CARABINER|HAMMOCK|KURSI|MEJA|COOKSET|EQUIPMENT|CAMPING)\b/.test(text)
-      ) {
-        let sub = 'Peralatan Outdoor';
-        if (/\b(TENDA|TENT|FLY SHEET|FLYSHEET)\b/.test(text)) sub = 'Tenda & Flysheet';
-        else if (/\b(SLEEPING BAG|MATRAS|MATTRESS|HAMMOCK)\b/.test(text)) sub = 'Sleeping Bag & Matras';
-        else if (/\b(HEADLAMP|SENTER|LANTERN|KOMPOR|STOVE|COOKSET|POLE|CARABINER)\b/.test(text)) sub = 'Alat Masak, Penerangan & Gear';
-        return { category: 'Camp & Equipment', subCategory: sub };
-      }
-
-      return { category: 'Lainnya', subCategory: rawExcelCat || 'Umum' };
-    }
-
-    const SUB_CATEGORIES_MAP = {
-      'Apparel': ['Jaket & Raincoat', 'Kemeja', 'Kaos & Polo', 'Celana & Shorts', 'Sweater, Hoodie & Vest', 'Apparel Umum'],
-      'Bags': ['Carrier / Gunung', 'Daypack & Backpack', 'Waistbag & Sling', 'Pouch & Dompet', 'Tas & Pack'],
-      'Footwear': ['Sepatu & Boots', 'Sandal', 'Kaos Kaki & Gaiter', 'Sepatu / Footwear'],
-      'Headwear & Accessories': ['Topi & Headwear', 'Jam Tangan', 'Botol & Tumbler', 'Gloves, Belt & Lainnya', 'Aksesoris'],
-      'Camp & Equipment': ['Tenda & Flysheet', 'Sleeping Bag & Matras', 'Alat Masak, Penerangan & Gear', 'Peralatan Outdoor'],
-      'Lainnya': ['Umum']
-    };
-
-    function updateSubCategoryDropdown(mainCategory) {
-      const subSelect = document.getElementById('filter-subcat');
-      if (!subSelect) return;
-      subSelect.innerHTML = '<option value="">Sub-Jenis: Semua</option>';
-      if (!mainCategory || !SUB_CATEGORIES_MAP[mainCategory]) return;
-
-      SUB_CATEGORIES_MAP[mainCategory].forEach(sub => {
-        const opt = document.createElement('option');
-        opt.value = sub;
-        opt.textContent = sub;
-        subSelect.appendChild(opt);
-      });
-    }
-
-    function syncQuickCategoryPills(activeCat) {
-      document.querySelectorAll('.cat-pill').forEach(btn => {
-        const pillCat = btn.getAttribute('data-cat-pill');
-        if (pillCat === activeCat) {
-          btn.className = 'cat-pill btn-press px-2.5 py-1 rounded-lg bg-[#0F4C81] text-white font-bold shadow-2xs transition';
-        } else {
-          btn.className = 'cat-pill btn-press px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 text-[#0F172A] border border-[#DCE6F2] font-semibold transition';
-        }
-      });
-    }
-
-    function setQuickCategory(catName) {
-      if (currentTab === 'bins') switchTab('ro_ready');
       const catSelect = document.getElementById('filter-category');
-      catSelect.value = catName;
-      updateSubCategoryDropdown(catName);
-      syncQuickCategoryPills(catName);
-      currentPage = 1;
-      applyFiltersAndRender();
-    }
-
-    function showLoading(title, desc, pct = 40) {
-      document.getElementById('loading-title').textContent = title;
-      document.getElementById('loading-desc').textContent = desc;
-      document.getElementById('loading-bar').style.width = pct + '%';
-      const el = document.getElementById('loading-overlay');
-      el.classList.remove('hidden');
-      el.classList.add('flex');
-    }
-
-    function hideLoading() {
-      const el = document.getElementById('loading-overlay');
-      el.classList.add('hidden');
-      el.classList.remove('flex');
-    }
-
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
-      const toast = document.createElement('div');
-      const colors = {
-        success: 'bg-gradient-to-r from-[#059669] to-[#0284C7] border-emerald-300 text-white',
-        error: 'bg-gradient-to-r from-[#E11D48] to-[#BE123C] border-rose-300 text-white',
-        warning: 'bg-gradient-to-r from-[#D97706] to-[#EA580C] border-amber-300 text-white',
-        info: 'bg-gradient-to-r from-[#0F4C81] to-[#1D4ED8] border-blue-300 text-white'
-      };
-      toast.className = `pointer-events-auto border rounded-xl px-4 py-3 shadow-xl text-xs font-semibold flex items-center justify-between gap-3 modal-pop ${colors[type] || colors.info}`;
-      toast.innerHTML = `<span>${message}</span><button onclick="this.parentElement.remove()" class="opacity-80 hover:opacity-100 font-bold">✕</button>`;
-      container.appendChild(toast);
-      setTimeout(() => {
-        if (toast.parentElement) toast.remove();
-      }, 4500);
-    }
-
-    // =========================================================================
-    // PARSING INVENTORY BY BIN & STOK GUDANG PUSAT (DC)
-    // =========================================================================
-    function handleAuxiliaryUpload(event, type) {
-      const file = event.target.files[0];
-      if (!file) return;
-
-      showLoading(
-        type === 'inventory' ? 'Membaca Inventory by Bin...' : 'Membaca Stok Gudang Pusat...',
-        'Mendeteksi kolom Article, Deskripsi, Storage Bin, dan Qty...',
-        35
-      );
-
-      setTimeout(() => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          try {
-            const data = new Uint8Array(e.target.result);
-            const workbook = XLSX.read(data, { type: 'array' });
-
-            let rows = [];
-            for (const sName of workbook.SheetNames) {
-              const candidateRows = parseSheetSmartly(workbook.Sheets[sName]);
-              if (candidateRows && candidateRows.length > 0) {
-                const candidateHeaders = Object.keys(candidateRows[0]);
-                const check = autoDetectColumns(candidateHeaders, type);
-                if (check.articleCol) {
-                  rows = candidateRows;
-                  break;
-                }
-                if (rows.length === 0) rows = candidateRows;
-              }
-            }
-
-            if (!rows || rows.length === 0) {
-              hideLoading();
-              showToast('File kosong atau tidak memiliki baris data.', 'error');
-              return;
-            }
-
-            const headers = Object.keys(rows[0]);
-            const detected = autoDetectColumns(headers, type);
-
-            if (detected.articleCol && detected.qtyCol) {
-              if (type === 'inventory') {
-                processInventoryRows(rows, detected.articleCol, detected.descCol, detected.binCol, detected.qtyCol, detected.catCol, detected.genericCol);
-              } else {
-                processDCRows(rows, detected.articleCol, detected.descCol, detected.qtyCol, detected.catCol, detected.genericCol);
-              }
-              hideLoading();
-            } else {
-              hideLoading();
-              openMappingModal(type, rows, headers, detected);
-            }
-          } catch (err) {
-            hideLoading();
-            console.error(err);
-            showToast('Terjadi kesalahan saat membaca file Excel/CSV.', 'error');
-          }
-        };
-        reader.readAsArrayBuffer(file);
-      }, 60);
-    }
-
-    function autoDetectColumns(headers, type) {
-      const isDescCol = (h) => {
-        const low = h.trim().toLowerCase();
-        return low.includes('description') || low.includes('deskripsi') || low.includes('nama') || low.includes('sku name');
-      };
-
-      const findMatch = (keywords, excludeDesc = false) => {
-        for (const kw of keywords) {
-          const found = headers.find(h => (!excludeDesc || !isDescCol(h)) && h.trim().toLowerCase() === kw);
-          if (found) return found;
-        }
-        for (const kw of keywords) {
-          const found = headers.find(h => (!excludeDesc || !isDescCol(h)) && h.trim().toLowerCase().includes(kw));
-          if (found) return found;
-        }
-        return '';
-      };
-
-      const genericCol = findMatch(['generic', 'generic code', 'generic article', 'kode generic', 'satnr'], true);
-      const articleCol = findMatch(['article', 'material', 'sku', 'kode artikel', 'kode barang', 'item code', 'matnr'], true);
-      const descCol = findMatch(['article description', 'sku name', 'material description', 'description', 'deskripsi', 'nama barang', 'maktx'], false);
-      const catCol = findMatch(['merchandise category', 'category', 'kategori', 'division', 'product group', 'lv2', 'matkl', 'group'], false);
-      const binCol = type === 'inventory'
-        ? findMatch(['bin', 'storage bin', 'lgpla', 'lokasi', 'rak', 'location', 'sloc', 'storage location'], false)
-        : '';
-      const qtyCol = type === 'inventory'
-        ? findMatch(['available stock', 'unrestricted', 'stok', 'stock', 'qty', 'quantity', 'available', 'jumlah', 'saldo', 'total stock', 'labst'], false)
-        : findMatch(['unrestricted', 'stok gudang pusat', 'gudang pusat', 'stok pusat', 'available stock', 'stok', 'stock', 'qty', 'quantity', 'available', 'jumlah', 'saldo', 'labst'], false);
-
-      return { genericCol, articleCol, descCol, catCol, binCol, qtyCol };
-    }
-
-    function openMappingModal(type, rows, headers, detected) {
-      pendingUploadData = { type, rows, headers };
-      document.getElementById('mapping-modal-title').textContent =
-        type === 'inventory' ? 'Pemetaan Kolom Inventory by Bin' : 'Pemetaan Kolom Stok Gudang Pusat';
-
-      const selArt = document.getElementById('map-col-article');
-      const selDesc = document.getElementById('map-col-desc');
-      const selBin = document.getElementById('map-col-bin');
-      const selQty = document.getElementById('map-col-qty');
-
-      const buildOptions = (allowEmpty = false, emptyLabel = '-- Tidak Ada --') => {
-        let html = allowEmpty ? `<option value="">${emptyLabel}</option>` : '';
-        headers.forEach(h => {
-          html += `<option value="${h}">${h}</option>`;
+      if (catSelect) {
+        catSelect.addEventListener('change', (e) => {
+          updateSubCategoryDropdown(e.target.value);
+          syncQuickCategoryPills(e.target.value);
+          currentPage = 1;
+          applyFiltersAndRender();
         });
-        return html;
-      };
-
-      selArt.innerHTML = buildOptions(false);
-      selDesc.innerHTML = buildOptions(true, '-- Tidak Ada Kolom Deskripsi --');
-      selBin.innerHTML = buildOptions(true, '-- Tidak Ada Kolom Bin (Total per SKU) --');
-      selQty.innerHTML = buildOptions(false);
-
-      if (detected.articleCol) selArt.value = detected.articleCol;
-      if (detected.descCol) selDesc.value = detected.descCol;
-      if (detected.binCol) selBin.value = detected.binCol;
-      if (detected.qtyCol) selQty.value = detected.qtyCol;
-
-      document.getElementById('map-bin-wrapper').style.display = type === 'inventory' ? 'block' : 'none';
-      document.getElementById('map-qty-label').innerHTML = type === 'inventory'
-        ? 'Kolom Available Stock / Qty <span class="text-rose-600">*</span>'
-        : 'Kolom Stok Gudang Pusat (Unrestricted) <span class="text-rose-600">*</span>';
-
-      document.getElementById('confirm-mapping-btn').onclick = () => {
-        const artCol = selArt.value;
-        const descCol = selDesc.value;
-        const binCol = selBin.value;
-        const qtyCol = selQty.value;
-        closeMappingModal();
-        if (type === 'inventory') {
-          processInventoryRows(pendingUploadData.rows, artCol, descCol, binCol, qtyCol);
-        } else {
-          processDCRows(pendingUploadData.rows, artCol, descCol, qtyCol);
-        }
-      };
-
-      const modal = document.getElementById('mapping-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeMappingModal() {
-      const modal = document.getElementById('mapping-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function processInventoryRows(rows, articleCol, descCol, binCol, qtyCol, catCol = '', genericCol = '') {
-      inventoryByArticle.clear();
-      inventoryByGeneric.clear();
-      inventoryByName.clear();
-      const distinctBins = new Set();
-
-      for (let i = 0; i < rows.length; i++) {
-        const r = rows[i];
-        const normArt = normalizeSKU(r[articleCol]);
-        const descText = descCol ? String(r[descCol] || '').trim() : '';
-        const normName = normalizeSKUName(descText);
-        if (!normArt && !normName) continue;
-
-        const displayArt = formatDisplaySKU(r[articleCol]) || normName;
-        const rawGeneric = genericCol ? r[genericCol] : r[articleCol];
-        const genCode = extractGenericCode(rawGeneric) || normArt;
-        const rawCatText = catCol ? String(r[catCol] || '').trim() : '';
-        const rawBin = binCol ? String(r[binCol] || '').trim() : 'DEFAULT-STORE';
-        const binName = rawBin || 'TANPA-BIN';
-        const qty = parseStockNumber(r[qtyCol]);
-
-        if (binName) distinctBins.add(binName);
-
-        const artKey = normArt || `NAME_${normName}`;
-        if (!inventoryByArticle.has(artKey)) {
-          inventoryByArticle.set(artKey, {
-            normKey: artKey,
-            article: displayArt,
-            genericCode: genCode,
-            desc: descText,
-            normName: normName,
-            rawCat: rawCatText,
-            totalQty: 0,
-            bins: new Map()
-          });
-        }
-
-        const entry = inventoryByArticle.get(artKey);
-        if (!entry.desc && descText) entry.desc = descText;
-        if (!entry.normName && normName) entry.normName = normName;
-        if (!entry.rawCat && rawCatText) entry.rawCat = rawCatText;
-        entry.totalQty += qty;
-        entry.bins.set(binName, (entry.bins.get(binName) || 0) + qty);
-
-        // Indeks berdasarkan Generic Code
-        if (genCode) {
-          if (!inventoryByGeneric.has(genCode)) {
-            inventoryByGeneric.set(genCode, { totalQty: 0, bins: new Map(), variants: new Set() });
-          }
-          const gEntry = inventoryByGeneric.get(genCode);
-          gEntry.totalQty += qty;
-          gEntry.bins.set(binName, (gEntry.bins.get(binName) || 0) + qty);
-          if (displayArt) gEntry.variants.add(displayArt);
-        }
-
-        // Indeks berdasarkan SKU Name (Article Description)
-        if (normName && normName.length >= 4) {
-          if (!inventoryByName.has(normName)) {
-            inventoryByName.set(normName, { totalQty: 0, bins: new Map(), variants: new Set() });
-          }
-          const nEntry = inventoryByName.get(normName);
-          nEntry.totalQty += qty;
-          nEntry.bins.set(binName, (nEntry.bins.get(binName) || 0) + qty);
-          if (displayArt) nEntry.variants.add(displayArt);
-        }
       }
 
-      const badge = document.getElementById('badge-inv-status');
-      badge.textContent = `${inventoryByGeneric.size.toLocaleString('id-ID')} Generic | ${distinctBins.size} Bin`;
-      badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
-      document.getElementById('btn-reset-inv').classList.remove('hidden');
-
-      const invTimeEl = document.getElementById('inv-last-updated');
-      if (invTimeEl) {
-        const nowStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-        invTimeEl.textContent = `Diperbarui pukul ${nowStr} WIB (${inventoryByArticle.size.toLocaleString('id-ID')} varian SKU)`;
-        invTimeEl.classList.remove('hidden');
-      }
-
-      recalculateCompareMetrics(distinctBins.size);
-      currentPage = 1;
-      applyFiltersAndRender();
-
-      showToast(`Inventory berhasil diproses: ${inventoryByGeneric.size.toLocaleString('id-ID')} Generic Code (${inventoryByArticle.size.toLocaleString('id-ID')} varian) di ${distinctBins.size} Bin!`, 'success');
-    }
-
-    function processDCRows(rows, articleCol, descCol, qtyCol, catCol = '', genericCol = '') {
-      dcStockByArticle.clear();
-      for (let i = 0; i < rows.length; i++) {
-        const r = rows[i];
-        const normArt = normalizeSKU(r[articleCol]);
-        const descText = descCol ? String(r[descCol] || '').trim() : '';
-        const normName = normalizeSKUName(descText);
-        if (!normArt && !normName) continue;
-
-        const displayArt = formatDisplaySKU(r[articleCol]) || normName;
-        const rawGeneric = genericCol ? r[genericCol] : r[articleCol];
-        const genCode = extractGenericCode(rawGeneric) || normArt;
-        const rawCatText = catCol ? String(r[catCol] || '').trim() : '';
-        const qty = parseStockNumber(r[qtyCol]);
-
-        // Kelompokkan stok Gudang Pusat berdasarkan Generic Code (atau SKU Name jika kode kosong)
-        const groupKey = genCode || `NAME_${normName}`;
-        if (!dcStockByArticle.has(groupKey)) {
-          dcStockByArticle.set(groupKey, {
-            normKey: groupKey,
-            article: displayArt,
-            genericCode: genCode || '-',
-            desc: descText,
-            normName: normName,
-            rawCat: rawCatText,
-            dcQty: 0
-          });
-        }
-        const entry = dcStockByArticle.get(groupKey);
-        if (!entry.desc && descText) entry.desc = descText;
-        if (!entry.normName && normName) entry.normName = normName;
-        if (!entry.rawCat && rawCatText) entry.rawCat = rawCatText;
-        entry.dcQty += qty;
-      }
-
-      const badge = document.getElementById('badge-dc-status');
-      badge.textContent = `${dcStockByArticle.size.toLocaleString('id-ID')} Generic Pusat`;
-      badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300';
-      document.getElementById('btn-reset-dc').classList.remove('hidden');
-
-      const dcTimeEl = document.getElementById('dc-last-updated');
-      if (dcTimeEl) {
-        const nowStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-        dcTimeEl.textContent = `Diperbarui pukul ${nowStr} WIB`;
-        dcTimeEl.classList.remove('hidden');
-      }
-
-      recalculateCompareMetrics();
-      currentPage = 1;
-      applyFiltersAndRender();
-
-      showToast(`Stok Gudang Pusat (${dcStockByArticle.size.toLocaleString('id-ID')} Generic Code) berhasil dicocokkan via Generic Code & SKU Name!`, 'success');
-    }
-
-    function clearInventoryData() {
-      inventoryByArticle.clear();
-      inventoryByGeneric.clear();
-      inventoryByName.clear();
-      binSummaryList = [];
-      document.getElementById('input-inv-file').value = '';
-      const badge = document.getElementById('badge-inv-status');
-      badge.textContent = 'Menunggu Upload';
-      badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
-      document.getElementById('btn-reset-inv').classList.add('hidden');
-      document.getElementById('inv-last-updated').classList.add('hidden');
-      recalculateCompareMetrics(0);
-      applyFiltersAndRender();
-      showToast('Data Inventory Bin di-reset.', 'info');
-    }
-
-    function clearDCData() {
-      dcStockByArticle.clear();
-      document.getElementById('input-dc-file').value = '';
-      const badge = document.getElementById('badge-dc-status');
-      badge.textContent = 'Menunggu Upload';
-      badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200';
-      document.getElementById('btn-reset-dc').classList.add('hidden');
-      document.getElementById('dc-last-updated').classList.add('hidden');
-      recalculateCompareMetrics();
-      applyFiltersAndRender();
-      showToast('Data Stok Gudang Pusat di-reset.', 'info');
-    }
-
-    // =========================================================================
-    // COMPARE LANGSUNG: GENERIC CODE & SKU NAME (BIN STORE VS GUDANG PUSAT)
-    // =========================================================================
-    function recalculateCompareMetrics(explicitBinCount = null) {
-      combinedArticles = [];
-      combinedIndexMap.clear();
-
-      const matchedInvGenerics = new Set();
-      const matchedInvNames = new Set();
-
-      let roReadyCount = 0;       // Ada di Pusat (>0) && Tidak Ada di Store (baik Generic Code maupun SKU Name)
-      let dcAvailSkuCount = 0;    // Total Generic Code dengan stok Pusat > 0
-      let dcTotalPcs = 0;
-      let storeInDCCount = 0;     // Ada di Pusat (>0) && Sudah Tersedia di Store (>0)
-      let storeTotalSkuCount = 0; // Total SKU / Generic di Store > 0
-      let storeTotalPcs = 0;
-      let onlyInStoreCount = 0;   // Ada di Store (>0) tapi Kosong/Tidak ada di Pusat
-
-      // 1. Evaluasi setiap Generic Code / SKU Name yang tersedia di Gudang Pusat
-      dcStockByArticle.forEach((dcObj, groupKey) => {
-        const dcQty = dcObj.dcQty || 0;
-        if (dcQty <= 0) return;
-
-        // Cek ketersediaan di Store melalui 3 lapisan: Full Article -> Generic Code -> SKU Name
-        const invExact = inventoryByArticle.get(dcObj.normKey);
-        const invGen = dcObj.genericCode && dcObj.genericCode !== '-' ? inventoryByGeneric.get(dcObj.genericCode) : null;
-        const invName = dcObj.normName ? inventoryByName.get(dcObj.normName) : null;
-
-        let matchedInv = null;
-        let matchMethod = '';
-        if (invGen && invGen.totalQty > 0) {
-          matchedInv = invGen;
-          matchMethod = 'Generic Code';
-        } else if (invExact && invExact.totalQty > 0) {
-          matchedInv = invExact;
-          matchMethod = 'Kode Artikel';
-        } else if (invName && invName.totalQty > 0) {
-          matchedInv = invName;
-          matchMethod = 'SKU Name';
-        }
-
-        if (dcObj.genericCode && dcObj.genericCode !== '-') matchedInvGenerics.add(dcObj.genericCode);
-        if (dcObj.normName) matchedInvNames.add(dcObj.normName);
-
-        const storeQty = matchedInv ? matchedInv.totalQty : 0;
-        const descText = dcObj.desc || '-';
-        const catInfo = classifyProductCategory(descText, dcObj.rawCat || '');
-
-        let binArr = [];
-        let binStr = '';
-        let variantList = [];
-        if (matchedInv && storeQty > 0) {
-          matchedInv.bins.forEach((bQty, bName) => {
-            if (bQty > 0) binArr.push({ bin: bName, qty: bQty });
-          });
-          binArr.sort((a, b) => b.qty - a.qty);
-          binStr = binArr.map(x => `${x.bin} (${x.qty})`).join(', ');
-          if (matchedInv.variants) {
-            variantList = Array.from(matchedInv.variants);
-          }
-        }
-
-        const isRepeatOrder = dcQty > 0 && storeQty <= 0;
-
-        dcAvailSkuCount++;
-        dcTotalPcs += dcQty;
-        if (isRepeatOrder) {
-          roReadyCount++;
-        } else {
-          storeInDCCount++;
-        }
-
-        const item = {
-          na: groupKey,
-          a: dcObj.article,
-          gen: dcObj.genericCode,
-          d: descText,
-          cat: catInfo.category,
-          subCat: catInfo.subCategory,
-          stock: storeQty,
-          bins: binArr,
-          binStr: binStr,
-          variants: variantList,
-          matchMethod: matchMethod,
-          dcStock: dcQty,
-          isRO: isRepeatOrder
-        };
-
-        combinedIndexMap.set(groupKey, combinedArticles.length);
-        combinedArticles.push(item);
-      });
-
-      // 2. Tambahkan item yang ada di Inventory Store (untuk tab Semua Inventory Store)
-      inventoryByArticle.forEach((invObj, artKey) => {
-        if (invObj.totalQty <= 0) return;
-        storeTotalSkuCount++;
-        storeTotalPcs += invObj.totalQty;
-
-        const isCoveredByDC =
-          (invObj.genericCode && matchedInvGenerics.has(invObj.genericCode)) ||
-          (invObj.normName && matchedInvNames.has(invObj.normName));
-
-        if (!isCoveredByDC) {
-          onlyInStoreCount++;
-          const descText = invObj.desc || '-';
-          const catInfo = classifyProductCategory(descText, invObj.rawCat || '');
-          const binArr = [];
-          invObj.bins.forEach((bQty, bName) => {
-            if (bQty > 0) binArr.push({ bin: bName, qty: bQty });
-          });
-          binArr.sort((a, b) => b.qty - a.qty);
-
-          const item = {
-            na: `STORE_${artKey}`,
-            a: invObj.article,
-            gen: invObj.genericCode || '-',
-            d: descText,
-            cat: catInfo.category,
-            subCat: catInfo.subCategory,
-            stock: invObj.totalQty,
-            bins: binArr,
-            binStr: binArr.map(x => `${x.bin} (${x.qty})`).join(', '),
-            variants: [invObj.article],
-            matchMethod: 'Hanya Store',
-            dcStock: 0,
-            isRO: false
-          };
-          combinedIndexMap.set(item.na, combinedArticles.length);
-          combinedArticles.push(item);
-        }
-      });
-
-      // Urutkan default: Prioritas Repeat Order dengan stok Pusat terbanyak di atas
-      combinedArticles.sort((x, y) => {
-        if (x.isRO !== y.isRO) return x.isRO ? -1 : 1;
-        return y.dcStock - x.dcStock || y.stock - x.stock;
-      });
-      combinedIndexMap.clear();
-      combinedArticles.forEach((it, idx) => combinedIndexMap.set(it.na, idx));
-
-      // Bangun Ringkasan per Bin
-      const binAggMap = new Map();
-      inventoryByArticle.forEach((val, normKey) => {
-        if (val.totalQty <= 0) return;
-        const dcObj = dcStockByArticle.get(normKey);
-        const desc = (val.desc || (dcObj && dcObj.desc) || '-');
-
-        val.bins.forEach((bQty, bName) => {
-          if (bQty <= 0) return;
-          if (!binAggMap.has(bName)) {
-            binAggMap.set(bName, {
-              bin: bName,
-              skuCount: 0,
-              totalQty: 0,
-              items: []
-            });
-          }
-          const bEntry = binAggMap.get(bName);
-          bEntry.skuCount++;
-          bEntry.totalQty += bQty;
-          bEntry.items.push({ article: val.article, desc, qty: bQty });
+      const subCatSelect = document.getElementById('filter-subcat');
+      if (subCatSelect) {
+        subCatSelect.addEventListener('change', () => {
+          currentPage = 1;
+          applyFiltersAndRender();
         });
-      });
-
-      binSummaryList = Array.from(binAggMap.values()).sort((a, b) => b.totalQty - a.totalQty);
-      const binCount = explicitBinCount !== null ? explicitBinCount : binSummaryList.length;
-
-      // Update KPI Cards
-      animateCounter('kpi-ro-ready-count', prevKpiValues.roReady, roReadyCount);
-      animateCounter('kpi-dc-avail-count', prevKpiValues.dcAvail, dcAvailSkuCount);
-      animateCounter('kpi-store-matched-count', prevKpiValues.storeMatched, storeInDCCount);
-      animateCounter('kpi-store-total-count', prevKpiValues.storeTotal, storeTotalSkuCount);
-      animateCounter('kpi-bin-count', prevKpiValues.bins, binCount);
-
-      prevKpiValues.roReady = roReadyCount;
-      prevKpiValues.dcAvail = dcAvailSkuCount;
-      prevKpiValues.storeMatched = storeInDCCount;
-      prevKpiValues.storeTotal = storeTotalSkuCount;
-      prevKpiValues.bins = binCount;
-
-      document.getElementById('kpi-ro-ready-sub').textContent = `Kosong Store & Ready Pusat`;
-      document.getElementById('kpi-dc-total-pcs').textContent = `Total Pusat: ${dcTotalPcs.toLocaleString('id-ID')} pcs`;
-      document.getElementById('kpi-store-matched-sub').textContent = `Ada di Pusat & Bin Store`;
-      document.getElementById('kpi-store-total-pcs').textContent = `Total Store: ${storeTotalPcs.toLocaleString('id-ID')} pcs`;
-      document.getElementById('kpi-only-store-sub').textContent = `Hanya di Store: ${onlyInStoreCount.toLocaleString('id-ID')} SKU`;
-
-      // Update Progress Bar & Indikator Batas Aman Kelengkapan Stok
-      const statusBadgeEl = document.getElementById('stock-completeness-badge');
-      const compPctTextEl = document.getElementById('completeness-pct-text');
-      const missPctTextEl = document.getElementById('missing-pct-text');
-
-      if (dcAvailSkuCount > 0) {
-        const roPctNum = (roReadyCount / dcAvailSkuCount) * 100;
-        const safePctNum = (storeInDCCount / dcAvailSkuCount) * 100;
-        const roPct = roPctNum.toFixed(1);
-        const safePct = safePctNum.toFixed(1);
-
-        document.getElementById('bar-dc-label').textContent = `Terpenuhi di Store: ${safePct}% (${storeInDCCount.toLocaleString('id-ID')} SKU) • Repeat Order: ${roPct}% (${roReadyCount.toLocaleString('id-ID')} SKU)`;
-        document.getElementById('bar-dc-ok').style.width = `${safePct}%`;
-        document.getElementById('bar-dc-ready').style.width = `${roPct}%`;
-        if (compPctTextEl) compPctTextEl.textContent = `${safePct}%`;
-        if (missPctTextEl) missPctTextEl.textContent = `${roPct}%`;
-
-        if (statusBadgeEl) {
-          if (safePctNum >= safetyStockThreshold) {
-            statusBadgeEl.textContent = `✅ STOK TERPENUHI / BATAS AMAN (${safePct}% ≥ ${safetyStockThreshold}%)`;
-            statusBadgeEl.className = 'inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs';
-          } else {
-            const gapPct = (safetyStockThreshold - safePctNum).toFixed(1);
-            statusBadgeEl.textContent = `⚠️ STOK BELUM LENGKAP (${safePct}% — Kurang ${gapPct}% ke Batas Aman)`;
-            statusBadgeEl.className = 'inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300 shadow-2xs';
-          }
-        }
-      } else {
-        document.getElementById('bar-dc-label').textContent = 'Menunggu upload Inventory Bin & Gudang Pusat';
-        document.getElementById('bar-dc-ok').style.width = '0%';
-        document.getElementById('bar-dc-ready').style.width = '0%';
-        if (compPctTextEl) compPctTextEl.textContent = '0.0%';
-        if (missPctTextEl) missPctTextEl.textContent = '0.0%';
-        if (statusBadgeEl) {
-          statusBadgeEl.textContent = 'Menunggu Upload Data';
-          statusBadgeEl.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200';
-        }
       }
 
-      // Update Tab Badges
-      document.getElementById('tab-badge-ro_ready').textContent = roReadyCount.toLocaleString('id-ID');
-      document.getElementById('tab-badge-dc_ready').textContent = dcAvailSkuCount.toLocaleString('id-ID');
-      document.getElementById('tab-badge-store_in_dc').textContent = storeInDCCount.toLocaleString('id-ID');
-      document.getElementById('tab-badge-all_store').textContent = storeTotalSkuCount.toLocaleString('id-ID');
-      document.getElementById('tab-badge-bins').textContent = binSummaryList.length.toLocaleString('id-ID');
-    }
-
-    // =========================================================================
-    // FILTERING, TABS & TABLE RENDERING
-    // =========================================================================
-    function switchTab(tabName) {
-      currentTab = tabName;
-      currentPage = 1;
-
-      const tabStyles = {
-        ro_ready: 'border-[#F59E0B] text-[#B45309] bg-white',
-        dc_ready: 'border-[#1D4ED8] text-[#0F4C81] bg-white',
-        store_in_dc: 'border-[#10B981] text-[#059669] bg-white',
-        all_store: 'border-[#0EA5E9] text-[#0284C7] bg-white',
-        bins: 'border-[#8B5CF6] text-[#7C3AED] bg-white'
-      };
-
-      ['ro_ready', 'dc_ready', 'store_in_dc', 'all_store', 'bins'].forEach(t => {
-        const btn = document.getElementById(`tab-${t}`);
-        if (t === tabName) {
-          btn.className = `tab-btn px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 ${tabStyles[t]} flex items-center gap-2 whitespace-nowrap transition shadow-2xs`;
-        } else {
-          btn.className = 'tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-[#475569] hover:text-[#0F4C81] flex items-center gap-2 whitespace-nowrap transition';
-        }
-      });
-
-      const isBinTab = tabName === 'bins';
-      document.getElementById('filter-category').classList.toggle('hidden', isBinTab);
-      document.getElementById('filter-subcat').classList.toggle('hidden', isBinTab);
-      document.getElementById('category-quick-pills').classList.toggle('hidden', isBinTab);
-      document.getElementById('filter-min-dc').classList.toggle('hidden', isBinTab || tabName === 'all_store');
-      document.getElementById('search-input').placeholder = isBinTab
-        ? 'Cari Nama Storage Bin atau Kode Artikel di dalam Bin...'
-        : 'Cari Kode Article, Nama Barang, Kategori, atau Lokasi Bin...';
-
-      applyFiltersAndRender();
-    }
-
-    function resetAllFilters() {
-      document.getElementById('search-input').value = '';
-      document.getElementById('btn-clear-search').classList.add('hidden');
-      document.getElementById('filter-category').value = '';
-      updateSubCategoryDropdown('');
-      syncQuickCategoryPills('');
-      document.getElementById('filter-min-dc').value = '0';
-      currentPage = 1;
-      applyFiltersAndRender();
-    }
-
-    function applyFiltersAndRender() {
-      const q = document.getElementById('search-input').value.trim().toLowerCase();
-
-      if (currentTab === 'bins') {
-        filteredBins = binSummaryList.filter(b => {
-          if (!q) return true;
-          const itemsStr = b.items.map(it => `${it.article} ${it.desc}`).join(' ');
-          return `${b.bin} ${itemsStr}`.toLowerCase().includes(q);
+      const pageSizeSelect = document.getElementById('page-size-select');
+      if (pageSizeSelect) {
+        pageSizeSelect.addEventListener('change', (e) => {
+          pageSize = parseInt(e.target.value, 10) || 50;
+          currentPage = 1;
+          renderTablePage();
         });
-        document.getElementById('filtered-count-label').textContent = filteredBins.length.toLocaleString('id-ID');
-        renderTablePage();
-        return;
-      }
-
-      const selectedCat = document.getElementById('filter-category').value;
-      const selectedSubCat = document.getElementById('filter-subcat').value;
-      const minDC = parseInt(document.getElementById('filter-min-dc').value, 10) || 0;
-
-      filteredArticles = combinedArticles.filter(item => {
-        if (currentTab === 'ro_ready' && !(item.dcStock > 0 && item.stock <= 0)) return false;
-        if (currentTab === 'dc_ready' && !(item.dcStock > 0)) return false;
-        if (currentTab === 'store_in_dc' && !(item.dcStock > 0 && item.stock > 0)) return false;
-        if (currentTab === 'all_store' && !(item.stock > 0)) return false;
-
-        if (selectedCat && item.cat !== selectedCat) return false;
-        if (selectedSubCat && item.subCat !== selectedSubCat) return false;
-        if (currentTab !== 'all_store' && minDC > 0 && item.dcStock < minDC) return false;
-
-        if (q) {
-          const hay = `${item.a} ${item.d} ${item.cat} ${item.subCat} ${item.binStr}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-
-        return true;
-      });
-
-      document.getElementById('filtered-count-label').textContent = filteredArticles.length.toLocaleString('id-ID');
-      renderTablePage();
-    }
-
-    function changePage(newPage) {
-      if (newPage < 1 || newPage > totalPages) return;
-      currentPage = newPage;
-      renderTablePage();
-    }
-
-    function filterBySpecificBin(binName) {
-      switchTab('all_store');
-      document.getElementById('search-input').value = binName;
-      document.getElementById('btn-clear-search').classList.remove('hidden');
-      applyFiltersAndRender();
-    }
-
-    function openBinDetailModal(binIndex) {
-      const b = filteredBins[binIndex];
-      if (!b) return;
-
-      document.getElementById('detail-badge').textContent = `STORAGE BIN • ${b.skuCount} SKU UNIK`;
-      document.getElementById('detail-sku').textContent = `Lokasi Bin: ${b.bin} (Total ${b.totalQty.toLocaleString('id-ID')} pcs)`;
-
-      const sortedItems = [...b.items].sort((x, y) => y.qty - x.qty);
-
-      document.getElementById('detail-body').innerHTML = `
-        <div class="flex items-center justify-between bg-sky-50 border border-sky-200 rounded-xl p-3 text-xs">
-          <span class="font-semibold text-[#0F4C81]">Daftar Artikel di dalam Bin <b>${b.bin}</b></span>
-          <button onclick="closeDetailModal(); filterBySpecificBin('${b.bin.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-lg bg-[#1D4ED8] hover:bg-[#0F4C81] text-white font-bold transition">
-            Filter di Tabel Utama
-          </button>
-        </div>
-        <div class="divide-y divide-slate-100 border border-[#DCE6F2] rounded-xl overflow-hidden">
-          ${sortedItems.map(it => `
-            <div class="p-3 flex items-center justify-between gap-3 hover:bg-blue-50/50 text-xs">
-              <div>
-                <div class="font-mono font-bold text-[#0F172A]">${it.article}</div>
-                <div class="text-[#475569] mt-0.5">${it.desc}</div>
-              </div>
-              <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-mono font-extrabold shrink-0">${it.qty} pcs</span>
-            </div>
-          `).join('')}
-        </div>
-      `;
-
-      const modal = document.getElementById('detail-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function renderTablePage() {
-      const thead = document.getElementById('table-head');
-      const tbody = document.getElementById('table-body');
-
-      if (currentTab === 'bins') {
-        thead.innerHTML = `
-          <tr class="bg-gradient-to-r from-[#EFF6FF] to-sky-50 border-b border-[#DCE6F2] text-[11px] font-bold uppercase tracking-wider text-[#0F4C81]">
-            <th class="py-3 px-4">No</th>
-            <th class="py-3 px-4">Nama Storage Bin / Lokasi Rak</th>
-            <th class="py-3 px-4 text-center">Jumlah SKU Unik</th>
-            <th class="py-3 px-4 text-center">Total Qty Stok</th>
-            <th class="py-3 px-4">Contoh Artikel di Bin Ini</th>
-            <th class="py-3 px-4 text-center">Aksi</th>
-          </tr>
-        `;
-
-        const total = filteredBins.length;
-        totalPages = Math.max(1, Math.ceil(total / pageSize));
-        if (currentPage > totalPages) currentPage = totalPages;
-
-        const startIdx = (currentPage - 1) * pageSize;
-        const endIdx = Math.min(startIdx + pageSize, total);
-
-        updatePaginationFooter(total, startIdx, endIdx);
-
-        if (total === 0) {
-          tbody.innerHTML = `
-            <tr>
-              <td colspan="6" class="py-14 px-4 text-center text-[#475569] text-xs">
-                Belum ada data Bin yang diunggah atau tidak ada Bin yang cocok dengan pencarian.
-              </td>
-            </tr>`;
-          return;
-        }
-
-        let binRowsHtml = '';
-        for (let i = startIdx; i < endIdx; i++) {
-          const b = filteredBins[i];
-          const sampleStr = b.items.slice(0, 3).map(x => `${x.article} (${x.qty})`).join(', ');
-          const delay = Math.min((i - startIdx) * 0.015, 0.3);
-          binRowsHtml += `
-            <tr class="animate-fade-up hover:bg-sky-50/70 transition" style="animation-delay: ${delay}s;">
-              <td class="py-3 px-4 font-mono text-xs text-[#475569]">${i + 1}</td>
-              <td class="py-3 px-4">
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gradient-to-r from-sky-50 to-blue-50 border border-sky-200 font-mono font-bold text-xs text-[#0F4C81]">
-                  <i data-lucide="map-pin" class="w-3.5 h-3.5 text-[#0EA5E9]"></i>
-                  ${b.bin}
-                </span>
-              </td>
-              <td class="py-3 px-4 text-center font-mono font-bold text-xs text-[#0F172A]">${b.skuCount.toLocaleString('id-ID')} SKU</td>
-              <td class="py-3 px-4 text-center">
-                <span class="inline-block px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 font-mono font-extrabold text-xs">${b.totalQty.toLocaleString('id-ID')} pcs</span>
-              </td>
-              <td class="py-3 px-4 text-xs text-[#475569] font-mono">${sampleStr}${b.items.length > 3 ? ` (+${b.items.length - 3} SKU)` : ''}</td>
-              <td class="py-3 px-4 text-center">
-                <div class="inline-flex items-center gap-1.5">
-                  <button onclick="openBinDetailModal(${i})" class="btn-press px-2.5 py-1.5 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 text-xs font-bold transition">
-                    Rincian
-                  </button>
-                  <button onclick="filterBySpecificBin('${b.bin.replace(/'/g, "\\'")}')" class="btn-press px-2.5 py-1.5 rounded-lg bg-[#1D4ED8] hover:bg-[#0F4C81] text-white text-xs font-semibold transition">
-                    Filter Tabel
-                  </button>
-                </div>
-              </td>
-            </tr>
-          `;
-        }
-        tbody.innerHTML = binRowsHtml;
-        safeRenderIcons();
-        return;
-      }
-
-      thead.innerHTML = `
-        <tr class="bg-gradient-to-r from-[#EFF6FF] to-sky-50 border-b border-[#DCE6F2] text-[11px] font-bold uppercase tracking-wider text-[#0F4C81]">
-          <th class="py-3 px-3.5">No</th>
-          <th class="py-3 px-3.5">Generic Code &amp; Article</th>
-          <th class="py-3 px-3.5">SKU Name (Deskripsi) &amp; Kategori</th>
-          <th class="py-3 px-3.5 text-center">Stok Store (Bin)</th>
-          <th class="py-3 px-3.5">Lokasi Bin Store</th>
-          <th class="py-3 px-3.5 text-center">Stok Gudang Pusat</th>
-          <th class="py-3 px-3.5 text-center">Perintah / Status</th>
-          <th class="py-3 px-3.5 text-center">Aksi</th>
-        </tr>
-      `;
-
-      const total = filteredArticles.length;
-      totalPages = Math.max(1, Math.ceil(total / pageSize));
-      if (currentPage > totalPages) currentPage = totalPages;
-
-      const startIdx = (currentPage - 1) * pageSize;
-      const endIdx = Math.min(startIdx + pageSize, total);
-
-      updatePaginationFooter(total, startIdx, endIdx);
-
-      if (combinedArticles.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="8" class="py-16 px-4 text-center">
-              <div class="max-w-md mx-auto space-y-3">
-                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-100 to-sky-100 text-[#1D4ED8] flex items-center justify-center mx-auto border border-blue-200 float-slow">
-                  <i data-lucide="folder-open" class="w-7 h-7"></i>
-                </div>
-                <h3 class="font-bold text-[#0F172A] text-base">Belum Ada Data yang Diunggah</h3>
-                <p class="text-xs text-[#475569] leading-relaxed">
-                  Unggah file <b>Inventory Store by Bin</b> (Kartu 1) dan <b>Stok Gudang Pusat</b> (Kartu 2) di atas untuk langsung membandingkan stok dan melihat daftar <b>Repeat Order</b>.
-                </p>
-              </div>
-            </td>
-          </tr>`;
-        safeRenderIcons();
-        return;
-      }
-
-      if (total === 0) {
-        let emptyMsg = 'Tidak ada artikel yang cocok dengan pencarian / filter saat ini.';
-        if (currentTab === 'ro_ready' && dcStockByArticle.size === 0) {
-          emptyMsg = 'Silakan unggah file Stok Gudang Pusat pada Kartu 2 untuk memunculkan daftar perintah Repeat Order.';
-        } else if (currentTab === 'ro_ready' && inventoryByArticle.size === 0) {
-          emptyMsg = 'Silakan unggah file Inventory Store by Bin pada Kartu 1 agar sistem dapat mengecek mana barang Pusat yang belum ada di Store.';
-        }
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="8" class="py-12 px-4 text-center text-[#475569] text-xs">
-              ${emptyMsg}
-            </td>
-          </tr>`;
-        return;
-      }
-
-      let rowsHtml = '';
-      for (let i = startIdx; i < endIdx; i++) {
-        const item = filteredArticles[i];
-        const isMissingInStore = item.stock <= 0;
-        const delay = Math.min((i - startIdx) * 0.012, 0.25);
-
-        const stockCell = isMissingInStore
-          ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-rose-100 text-[#E11D48] border border-rose-200 font-mono">0 pcs</span>`
-          : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-[#059669] border border-emerald-200 font-mono">${item.stock.toLocaleString('id-ID')} pcs</span>`;
-
-        let binCell = '<span class="text-rose-500/80 italic text-xs">Kosong di semua bin store</span>';
-        if (!isMissingInStore && item.bins.length > 0) {
-          const visibleBins = item.bins.slice(0, 3).map(b =>
-            `<span class="inline-block px-2 py-0.5 rounded-md bg-sky-50 border border-sky-200 font-mono text-[11px] text-[#0F4C81] mr-1 mb-1">${b.bin}: <b class="text-emerald-700">${b.qty}</b></span>`
-          ).join('');
-          const moreCount = item.bins.length > 3 ? `<span class="text-[11px] text-[#1D4ED8] font-bold">+${item.bins.length - 3} bin</span>` : '';
-          binCell = `<div class="flex flex-wrap items-center">${visibleBins}${moreCount}</div>`;
-        }
-
-        const dcBadge = item.dcStock > 0
-          ? `<span class="inline-block px-2.5 py-0.5 rounded-md border bg-sky-100 text-sky-900 border-sky-300 font-mono font-extrabold text-[11px]">${item.dcStock.toLocaleString('id-ID')} pcs</span>`
-          : `<span class="inline-block px-2.5 py-0.5 rounded-md border bg-slate-100 text-slate-500 border-slate-200 font-mono text-[11px]">0 pcs</span>`;
-
-        const actionCommandBadge = item.isRO
-          ? `<span class="fast-moving-shimmer inline-flex items-center gap-1 px-2.5 py-1 rounded-md border bg-gradient-to-r from-amber-500 to-orange-500 text-white border-amber-400 font-extrabold text-[11px] shadow-2xs">🚚 REPEAT ORDER</span>`
-          : (item.stock > 0 && item.dcStock > 0
-              ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border bg-emerald-50 text-emerald-700 border-emerald-200 font-bold text-[11px]" title="Cocok via ${item.matchMethod}">✓ STOK AMAN</span>`
-              : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border bg-slate-100 text-slate-600 border-slate-200 font-semibold text-[11px]">HANYA DI STORE</span>`);
-
-        const catBadgeColors = {
-          'Apparel': 'bg-blue-100 text-blue-800 border-blue-200',
-          'Bags': 'bg-sky-100 text-sky-800 border-sky-200',
-          'Footwear': 'bg-emerald-100 text-emerald-800 border-emerald-200',
-          'Headwear & Accessories': 'bg-amber-100 text-amber-800 border-amber-200',
-          'Camp & Equipment': 'bg-violet-100 text-violet-800 border-violet-200',
-          'Lainnya': 'bg-slate-100 text-slate-700 border-slate-200'
-        };
-        const catPillHtml = `<span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold border ${catBadgeColors[item.cat] || catBadgeColors['Lainnya']}">${item.cat}</span> <span class="text-[10px] text-[#475569] font-medium">› ${item.subCat}</span>`;
-
-        rowsHtml += `
-          <tr class="animate-fade-up hover:bg-[#EFF6FF]/75 transition" style="animation-delay: ${delay}s;">
-            <td class="py-3 px-3.5 align-top font-mono text-xs text-[#475569]">${i + 1}</td>
-            <td class="py-3 px-3.5 align-top">
-              <div class="font-mono font-extrabold text-[#0F4C81] text-xs">Gen: ${item.gen || item.a}</div>
-              ${item.a && item.a !== item.gen ? `<div class="font-mono text-[11px] text-[#475569] mt-0.5">Art: ${item.a}</div>` : ''}
-            </td>
-            <td class="py-3 px-3.5 align-top max-w-sm">
-              <div class="font-semibold text-[#0F172A] text-xs leading-snug">${item.d || '-'}</div>
-              <div class="mt-1 flex flex-wrap items-center gap-1">${catPillHtml}</div>
-            </td>
-            <td class="py-3 px-3.5 align-top text-center whitespace-nowrap">
-              ${stockCell}
-            </td>
-            <td class="py-3 px-3.5 align-top max-w-xs">
-              ${binCell}
-            </td>
-            <td class="py-3 px-3.5 align-top text-center whitespace-nowrap">
-              ${dcBadge}
-            </td>
-            <td class="py-3 px-3.5 align-top text-center whitespace-nowrap">
-              ${actionCommandBadge}
-            </td>
-            <td class="py-3 px-3.5 align-top text-center">
-              <button onclick="openArticleDetail('${item.na}')" class="btn-press p-1.5 rounded-lg border border-[#DCE6F2] hover:bg-[#1D4ED8] hover:text-white text-[#0F4C81] transition" title="Lihat Detail & Rincian Bin">
-                <i data-lucide="eye" class="w-4 h-4"></i>
-              </button>
-            </td>
-          </tr>
-        `;
-      }
-
-      tbody.innerHTML = rowsHtml;
-      safeRenderIcons();
-    }
-
-    function updatePaginationFooter(total, startIdx, endIdx) {
-      const displayStart = total === 0 ? 0 : startIdx + 1;
-      document.getElementById('page-range-info').textContent = `${displayStart.toLocaleString('id-ID')} - ${endIdx.toLocaleString('id-ID')} dari ${total.toLocaleString('id-ID')}`;
-      document.getElementById('page-indicator').textContent = `Hal ${currentPage.toLocaleString('id-ID')} / ${totalPages.toLocaleString('id-ID')}`;
-
-      document.getElementById('btn-first-page').disabled = currentPage <= 1;
-      document.getElementById('btn-prev-page').disabled = currentPage <= 1;
-      document.getElementById('btn-next-page').disabled = currentPage >= totalPages;
-      document.getElementById('btn-last-page').disabled = currentPage >= totalPages;
-    }
-
-    // =========================================================================
-    // DETAIL ARTIKEL, EXPORT EXCEL & DATA DEMO
-    // =========================================================================
-    function openArticleDetail(normArticle) {
-      const idx = combinedIndexMap.get(normArticle);
-      if (idx === undefined) return;
-      const item = combinedArticles[idx];
-
-      document.getElementById('detail-badge').textContent = item.isRO ? 'PERINTAH REPEAT ORDER' : 'DETAIL STOK ARTIKEL';
-      document.getElementById('detail-sku').textContent = `${item.a} — ${item.d || '-'}`;
-
-      const binSection = item.bins && item.bins.length > 0
-        ? `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            ${item.bins.map(b => `
-              <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-between text-xs">
-                <span class="font-mono font-bold text-[#0F4C81]">${b.bin}</span>
-                <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-mono font-extrabold">${b.qty} pcs</span>
-              </div>
-            `).join('')}
-          </div>`
-        : `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
-            Artikel ini memiliki 0 stok di seluruh Bin Store dan siap di-Repeat Order dari Gudang Pusat.
-          </div>`;
-
-      const statusText = item.isRO
-        ? '🚚 REPEAT ORDER (Ada di Pusat, Kosong di Store)'
-        : (item.stock > 0 && item.dcStock > 0 ? '✓ STOK STORE AMAN' : 'HANYA TERSEDIA DI STORE');
-
-      document.getElementById('detail-body').innerHTML = `
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-          <div class="p-3 rounded-xl bg-[#F4F8FD] border border-[#DCE6F2]">
-            <div class="text-[#475569] text-[11px]">Total Stok Store (Bin)</div>
-            <div class="font-mono font-extrabold text-[#0F172A] text-base mt-0.5">${item.stock.toLocaleString('id-ID')} pcs</div>
-          </div>
-          <div class="p-3 rounded-xl bg-[#F4F8FD] border border-[#DCE6F2]">
-            <div class="text-[#475569] text-[11px]">Stok Gudang Pusat (Unrestricted)</div>
-            <div class="font-mono font-extrabold text-[#0F4C81] text-base mt-0.5">${item.dcStock.toLocaleString('id-ID')} pcs</div>
-          </div>
-          <div class="p-3 rounded-xl bg-[#F4F8FD] border border-[#DCE6F2]">
-            <div class="text-[#475569] text-[11px]">Status Tindakan</div>
-            <div class="font-bold text-[#0F172A] mt-1">${statusText}</div>
-          </div>
-        </div>
-        <div class="space-y-2">
-          <h4 class="text-xs font-extrabold text-[#0F4C81] uppercase tracking-wider">Sebaran Stok per Storage Bin Store</h4>
-          ${binSection}
-        </div>
-      `;
-
-      const modal = document.getElementById('detail-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeDetailModal() {
-      const modal = document.getElementById('detail-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function exportCurrentViewToExcel() {
-      try {
-        if (typeof XLSX === 'undefined') {
-          showToast('Pustaka Excel belum termuat. Periksa koneksi internet Anda.', 'error');
-          return;
-        }
-
-        if (currentTab === 'bins') {
-          if (filteredBins.length === 0) {
-            showToast('Tidak ada data Bin untuk di-export.', 'warning');
-            return;
-          }
-          const rows = filteredBins.map((b, idx) => ({
-            No: idx + 1,
-            Storage_Bin: b.bin,
-            Jumlah_SKU_Unik: b.skuCount,
-            Total_Qty_Stok: b.totalQty,
-            Rincian_Artikel: b.items.map(it => `${it.article} (${it.qty})`).join(', ')
-          }));
-          const ws = XLSX.utils.json_to_sheet(rows);
-          const wb = XLSX.utils.book_new();
-          XLSX.utils.book_append_sheet(wb, ws, 'Ringkasan_Bin');
-          XLSX.writeFile(wb, 'Ringkasan_Stok_Per_Bin_EIGER.xlsx');
-          showToast('File Excel Ringkasan per Bin berhasil diunduh!', 'success');
-          return;
-        }
-
-        if (filteredArticles.length === 0) {
-          showToast('Tidak ada data artikel pada tampilan saat ini untuk di-export.', 'warning');
-          return;
-        }
-
-        const exportRows = filteredArticles.map((item, idx) => ({
-          No: idx + 1,
-          Generic_Code: item.gen || item.a,
-          Article_Code: item.a,
-          Kategori: item.cat,
-          Sub_Kategori: item.subCat,
-          SKU_Name_Deskripsi: item.d,
-          Total_Stok_Store: item.stock,
-          Lokasi_Bin_Store: item.binStr || '-',
-          Stok_Gudang_Pusat: item.dcStock,
-          Cocok_Berdasarkan: item.matchMethod || '-',
-          Perintah_Tindakan: item.isRO ? 'REPEAT ORDER' : (item.stock > 0 && item.dcStock > 0 ? 'STOK STORE AMAN' : 'HANYA DI STORE')
-        }));
-
-        const ws = XLSX.utils.json_to_sheet(exportRows);
-        const wb = XLSX.utils.book_new();
-        const sheetTitle = currentTab === 'ro_ready' ? 'Perintah_Repeat_Order' : (currentTab === 'dc_ready' ? 'Ready_Gudang_Pusat' : 'Compare_Stok_Store');
-        XLSX.utils.book_append_sheet(wb, ws, sheetTitle);
-        XLSX.writeFile(wb, `${sheetTitle}_EIGER_2002.xlsx`);
-        showToast(`Berhasil mengunduh ${exportRows.length.toLocaleString('id-ID')} baris ke Excel!`, 'success');
-      } catch (err) {
-        console.error(err);
-        showToast('Gagal mengekspor data ke Excel.', 'error');
       }
     }
 
