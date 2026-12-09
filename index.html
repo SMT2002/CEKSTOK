@@ -537,8 +537,8 @@
           <thead id="table-head">
             <tr class="bg-[#EFF6FF] border-b border-[#DCE6F2] text-[11px] font-bold uppercase tracking-wider text-[#0F4C81]">
               <th class="py-3 px-3.5">No</th>
-              <th class="py-3 px-3.5">Generic Code &amp; Article</th>
-              <th class="py-3 px-3.5">SKU Name (Deskripsi) &amp; Kategori</th>
+              <th class="py-3 px-3.5">Article Number</th>
+              <th class="py-3 px-3.5">SKU Name &amp; Warna</th>
               <th class="py-3 px-3.5 text-center">Stok Store</th>
               <th class="py-3 px-3.5">Lokasi Bin Store</th>
               <th class="py-3 px-3.5 text-center">Stok Gudang Pusat</th>
@@ -608,12 +608,11 @@
 
   <!-- Main Application Logic -->
   <script>
-    let inventoryByArticle = new Map(); // normKey -> { article, genericCode, desc, normName, totalQty, bins: Map }
-    let inventoryByGeneric = new Map(); // genericCode -> { totalQty, bins: Map, variants: Set }
+    let inventoryByArticle = new Map(); // normKey -> { article, color, desc, normName, totalQty, bins: Map }
     let inventoryByName = new Map();    // normSkuName -> { totalQty, bins: Map, variants: Set }
-    let dcStockByArticle = new Map();   // normKey -> { article, genericCode, desc, normName, dcQty }
+    let dcStockByArticle = new Map();   // normKey -> { article, color, desc, normName, dcQty }
     let lastDCParseCache = null;        // Simpan raw rows DC agar bisa ganti kolom Qty instan
-    let combinedArticles = [];          // Gabungan hasil compare DC vs Store (by Generic Code & SKU Name)
+    let combinedArticles = [];          // Gabungan hasil compare DC vs Store (by Article Number + Warna & SKU Name)
     let combinedIndexMap = new Map();   // normKey -> index in combinedArticles
     let binSummaryList = [];
 
@@ -718,23 +717,23 @@
 
     function loadSampleDemoData() {
       processInventoryRows([
-        { Article: '910008344006', 'Article Description': 'R. X-TYPHOON 28L, BLK, NOS', Bin: 'G-A-01-01-01', 'Available stock': 2 },
-        { Article: '910008344006', 'Article Description': 'R. X-TYPHOON 28L, BLK, NOS', Bin: 'D-A-01-02-01', 'Available stock': 1 },
-        { Article: '910006077002', 'Article Description': 'SNDL. ROLL STRAP 2.0, BRW, 41', Bin: 'AREA A', 'Available stock': 4 },
-        { Article: '910008106001', 'Article Description': 'WATCH. IGW-01 DIGITAL SPORT, BLK', Bin: 'D-B-02-01-01', 'Available stock': 3 }
-      ], 'Article', 'Article Description', 'Bin', 'Available stock');
+        { Article: '910008344006', 'Article Description': 'R. X-TYPHOON 28L, BLK, NOS', Color: 'BLK', Bin: 'G-A-01-01-01', 'Available stock': 2 },
+        { Article: '910008344006', 'Article Description': 'R. X-TYPHOON 28L, BLK, NOS', Color: 'BLK', Bin: 'D-A-01-02-01', 'Available stock': 1 },
+        { Article: '910006077002', 'Article Description': 'SNDL. ROLL STRAP 2.0, BRW, 41', Color: 'BRW', Bin: 'AREA A', 'Available stock': 4 },
+        { Article: '910008106001', 'Article Description': 'WATCH. IGW-01 DIGITAL SPORT, BLK', Color: 'BLK', Bin: 'D-B-02-01-01', 'Available stock': 3 }
+      ], 'Article', 'Article Description', 'Bin', 'Available stock', 'Worksheet', 'Color');
 
       processDCRows([
-        { Article: '910003705003', 'Article Description': 'JKT. MS. EQUATOR WINDPROOF, NVY, L', Unrestricted: 18 },
-        { Article: '910003835001', 'Article Description': 'TENT. GUARDIAN 4P, ORG, NOS', Unrestricted: 9 },
-        { Article: '940001149001', 'Article Description': 'TALON 22 BACKPACK, STEALTH BLK, S/M', Unrestricted: 12 },
-        { Article: '910008105001', 'Article Description': 'SHIRT. WS. SAVANA FLANNEL, RED, M', Unrestricted: 25 },
-        { Article: '910008344006', 'Article Description': 'R. X-TYPHOON 28L, BLK, NOS', Unrestricted: 40 },
-        { Article: '910006077002', 'Article Description': 'SNDL. ROLL STRAP 2.0, BRW, 41', Unrestricted: 15 }
-      ], 'Article', 'Article Description', 'Unrestricted');
+        { Article: '910003705003', 'Article Description': 'JKT. MS. EQUATOR WINDPROOF, NVY, L', Color: 'NVY', 'W/H availability stock': 18 },
+        { Article: '910003835001', 'Article Description': 'TENT. GUARDIAN 4P, ORG, NOS', Color: 'ORG', 'W/H availability stock': 9 },
+        { Article: '940001149001', 'Article Description': 'TALON 22 BACKPACK, STEALTH BLK, S/M', Color: 'STEALTH BLK', 'W/H availability stock': 12 },
+        { Article: '910008105001', 'Article Description': 'SHIRT. WS. SAVANA FLANNEL, RED, M', Color: 'RED', 'W/H availability stock': 25 },
+        { Article: '910008344006', 'Article Description': 'R. X-TYPHOON 28L, BLK, NOS', Color: 'BLK', 'W/H availability stock': 40 },
+        { Article: '910006077002', 'Article Description': 'SNDL. ROLL STRAP 2.0, BRW, 41', Color: 'BRW', 'W/H availability stock': 15 }
+      ], 'Article', 'Article Description', 'W/H availability stock', 'Stock', ['Article', 'Article Description', 'Color', 'W/H availability stock'], 'Color');
 
       switchTab('ro_ready');
-      showToast('Data Simulasi dimuat! 4 SKU ada di Gudang Pusat & kosong di Bin Store langsung muncul sebagai REPEAT ORDER.', 'success');
+      showToast('Data Simulasi dimuat! 4 Article Number ada di Gudang Pusat & kosong di Bin Store muncul sebagai REPEAT ORDER.', 'success');
     }
 
     // =========================================================================
@@ -770,13 +769,29 @@
       return s.replace(/[\s\-_]+/g, '');
     }
 
-    function getGenericCode(normSku) {
-      if (!normSku) return '';
-      const digitsOnly = normSku.replace(/\D/g, '');
-      if (digitsOnly.length >= 9) {
-        return digitsOnly.slice(0, 9);
+    function normalizeSKUName(name) {
+      if (!name) return '';
+      return String(name).trim().toUpperCase().replace(/\s+/g, ' ');
+    }
+
+    function extractColorFromDesc(desc, explicitColor = '') {
+      if (explicitColor && String(explicitColor).trim() !== '') {
+        return String(explicitColor).trim().toUpperCase();
       }
-      return normSku;
+      if (!desc) return '-';
+      const parts = String(desc).split(',').map(p => p.trim()).filter(Boolean);
+      if (parts.length >= 3) {
+        // Pola umum SAP EIGER: "NAMA PRODUK, WARNA, UKURAN"
+        return parts[parts.length - 2].toUpperCase();
+      }
+      if (parts.length === 2) {
+        const second = parts[1].toUpperCase();
+        if (!/^(NOS|S|M|L|XL|XXL|XXXL|\d{2})$/.test(second)) {
+          return second;
+        }
+      }
+      const colorMatch = String(desc).toUpperCase().match(/\b(BLK|BLACK|NVY|NAVY|BRW|BROWN|ORG|ORANGE|RED|GRN|GREEN|OLV|OLIVE|GRY|GREY|WHT|WHITE|BLU|BLUE|YLW|YELLOW|KHK|KHAKI|TAN|MAROON|TERRACOTTA|CREAM|BEIGE|CHARCOAL|TOSCA)\b/);
+      return colorMatch ? colorMatch[1] : '-';
     }
 
     function normalizeSKUName(name) {
@@ -995,15 +1010,16 @@
                 headers: parsed.headers,
                 rows: parsed.rows,
                 articleCol: detected.articleCol,
-                descCol: detected.descCol
+                descCol: detected.descCol,
+                colorCol: detected.colorCol
               };
             }
 
             if (detected.articleCol && detected.qtyCol) {
               if (type === 'inventory') {
-                processInventoryRows(parsed.rows, detected.articleCol, detected.descCol, detected.binCol, detected.qtyCol, parsed.sheetName);
+                processInventoryRows(parsed.rows, detected.articleCol, detected.descCol, detected.binCol, detected.qtyCol, parsed.sheetName, detected.colorCol);
               } else {
-                processDCRows(parsed.rows, detected.articleCol, detected.descCol, detected.qtyCol, parsed.sheetName, parsed.headers);
+                processDCRows(parsed.rows, detected.articleCol, detected.descCol, detected.qtyCol, parsed.sheetName, parsed.headers, detected.colorCol);
               }
               hideLoading();
             } else {
@@ -1043,12 +1059,16 @@
       };
 
       const articleCol = findExactOrPartial(
-        ['article', 'material', 'sku', 'kode artikel', 'kode barang', 'item code', 'matnr'],
+        ['article number', 'article', 'material', 'kode artikel', 'kode barang', 'item code', 'matnr'],
         isDescCol
       );
 
       const descCol = findExactOrPartial(
-        ['article description', 'material description', 'description', 'sku name', 'nama barang', 'nama artikel', 'deskripsi']
+        ['article description', 'material description', 'sku name', 'description', 'nama barang', 'nama artikel', 'deskripsi']
+      );
+
+      const colorCol = findExactOrPartial(
+        ['color', 'colour', 'warna', 'color description', 'varian warna']
       );
 
       const binCol = type === 'inventory'
@@ -1111,7 +1131,7 @@
         }
       }
 
-      return { articleCol, descCol, binCol, qtyCol };
+      return { articleCol, descCol, colorCol, binCol, qtyCol };
     }
 
     function openMappingModal(type, rows, headers, detected) {
@@ -1172,11 +1192,10 @@
     }
 
     // =========================================================================
-    // PEMROSESAN DATA INVENTORY BY BIN & STOK GUDANG PUSAT
+    // PEMROSESAN DATA INVENTORY BY BIN & STOK GUDANG PUSAT (BY ARTICLE NUMBER)
     // =========================================================================
-    function processInventoryRows(rows, articleCol, descCol, binCol, qtyCol, sheetName = 'Worksheet') {
+    function processInventoryRows(rows, articleCol, descCol, binCol, qtyCol, sheetName = 'Worksheet', colorCol = '') {
       inventoryByArticle.clear();
-      inventoryByGeneric.clear();
       inventoryByName.clear();
       const distinctBins = new Set();
 
@@ -1187,8 +1206,9 @@
         if (!normArt) continue;
 
         const desc = descCol ? String(r[descCol] || '').trim() : '';
+        const explicitColor = colorCol ? String(r[colorCol] || '').trim() : '';
+        const color = extractColorFromDesc(desc, explicitColor);
         const normName = normalizeSKUName(desc);
-        const genCode = getGenericCode(normArt);
         const rawBin = binCol ? String(r[binCol] || '').trim() : 'STORE-BIN';
         const binName = rawBin || 'TANPA-BIN';
         const qty = parseStockNumber(r[qtyCol]);
@@ -1198,7 +1218,7 @@
         if (!inventoryByArticle.has(normArt)) {
           inventoryByArticle.set(normArt, {
             article: rawArt,
-            genericCode: genCode,
+            color,
             desc,
             normName,
             totalQty: 0,
@@ -1210,18 +1230,11 @@
           entry.desc = desc;
           entry.normName = normName;
         }
+        if ((entry.color === '-' || !entry.color) && color && color !== '-') {
+          entry.color = color;
+        }
         entry.totalQty += qty;
         entry.bins.set(binName, (entry.bins.get(binName) || 0) + qty);
-
-        if (genCode) {
-          if (!inventoryByGeneric.has(genCode)) {
-            inventoryByGeneric.set(genCode, { totalQty: 0, bins: new Map(), variants: new Set() });
-          }
-          const gEntry = inventoryByGeneric.get(genCode);
-          gEntry.totalQty += qty;
-          gEntry.variants.add(rawArt);
-          gEntry.bins.set(binName, (gEntry.bins.get(binName) || 0) + qty);
-        }
 
         if (normName) {
           if (!inventoryByName.has(normName)) {
@@ -1236,7 +1249,7 @@
 
       const nowStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
       const badge = document.getElementById('badge-inv-status');
-      badge.textContent = `${inventoryByArticle.size.toLocaleString('id-ID')} SKU | ${distinctBins.size} Bin`;
+      badge.textContent = `${inventoryByArticle.size.toLocaleString('id-ID')} Article | ${distinctBins.size} Bin`;
       badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
 
       const updEl = document.getElementById('inv-last-updated');
@@ -1247,10 +1260,10 @@
       recalculateCompareMetrics(distinctBins.size);
       currentPage = 1;
       applyFiltersAndRender();
-      showToast(`Inventory Store berhasil dibaca: ${inventoryByArticle.size.toLocaleString('id-ID')} SKU di ${distinctBins.size} Bin!`, 'success');
+      showToast(`Inventory Store berhasil dibaca: ${inventoryByArticle.size.toLocaleString('id-ID')} Article di ${distinctBins.size} Bin!`, 'success');
     }
 
-    function processDCRows(rows, articleCol, descCol, qtyCol, sheetName = 'Stock', allHeaders = []) {
+    function processDCRows(rows, articleCol, descCol, qtyCol, sheetName = 'Stock', allHeaders = [], colorCol = '') {
       dcStockByArticle.clear();
       let totalDcPcs = 0;
 
@@ -1261,15 +1274,16 @@
         if (!normArt) continue;
 
         const desc = descCol ? String(r[descCol] || '').trim() : '';
+        const explicitColor = colorCol ? String(r[colorCol] || '').trim() : '';
+        const color = extractColorFromDesc(desc, explicitColor);
         const normName = normalizeSKUName(desc);
-        const genCode = getGenericCode(normArt);
         const qty = parseStockNumber(r[qtyCol]);
         totalDcPcs += qty;
 
         if (!dcStockByArticle.has(normArt)) {
           dcStockByArticle.set(normArt, {
             article: rawArt,
-            genericCode: genCode,
+            color,
             desc,
             normName,
             dcQty: 0
@@ -1280,12 +1294,15 @@
           entry.desc = desc;
           entry.normName = normName;
         }
+        if ((entry.color === '-' || !entry.color) && color && color !== '-') {
+          entry.color = color;
+        }
         entry.dcQty += qty;
       }
 
       const nowStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
       const badge = document.getElementById('badge-dc-status');
-      badge.textContent = `${dcStockByArticle.size.toLocaleString('id-ID')} SKU Pusat`;
+      badge.textContent = `${dcStockByArticle.size.toLocaleString('id-ID')} Article Pusat`;
       badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300';
 
       const updEl = document.getElementById('dc-last-updated');
@@ -1299,7 +1316,7 @@
         sel.innerHTML = allHeaders.map(h => `<option value="${h}" ${h === qtyCol ? 'selected' : ''}>${h}</option>`).join('');
         sel.onchange = (e) => {
           const chosenCol = e.target.value;
-          processDCRows(lastDCParseCache.rows, lastDCParseCache.articleCol, lastDCParseCache.descCol, chosenCol, lastDCParseCache.sheetName, lastDCParseCache.headers);
+          processDCRows(lastDCParseCache.rows, lastDCParseCache.articleCol, lastDCParseCache.descCol, chosenCol, lastDCParseCache.sheetName, lastDCParseCache.headers, lastDCParseCache.colorCol);
         };
         wrap.classList.remove('hidden');
       }
@@ -1312,7 +1329,6 @@
 
     function clearInventoryData() {
       inventoryByArticle.clear();
-      inventoryByGeneric.clear();
       inventoryByName.clear();
       binSummaryList = [];
       document.getElementById('input-inv-file').value = '';
@@ -1342,7 +1358,7 @@
     }
 
     // =========================================================================
-    // KALKULASI COMPARE GENERIC CODE & SKU NAME + KELENGKAPAN STOK
+    // KALKULASI COMPARE ARTICLE NUMBER + WARNA & SKU NAME
     // =========================================================================
     function recalculateCompareMetrics(explicitBinCount = null) {
       combinedArticles = [];
@@ -1362,23 +1378,16 @@
         const invExact = inventoryByArticle.get(normKey);
 
         const article = (dc && dc.article) || (invExact && invExact.article) || normKey;
-        const genericCode = (dc && dc.genericCode) || (invExact && invExact.genericCode) || getGenericCode(normKey);
         const desc = (dc && dc.desc) || (invExact && invExact.desc) || '';
-        const normName = normalizeSKUName(desc);
+        const color = (dc && dc.color && dc.color !== '-') ? dc.color : ((invExact && invExact.color) || extractColorFromDesc(desc));
         const dcQty = dc ? dc.dcQty : 0;
 
-        // Pencocokan 3 lapis: Exact Article -> Generic Code -> SKU Name
+        // Pencocokan berdasarkan Article Number persis
         let matchedInv = null;
         let matchType = '';
         if (invExact && invExact.totalQty > 0) {
           matchedInv = invExact;
-          matchType = 'Exact Article';
-        } else if (genericCode && inventoryByGeneric.has(genericCode) && inventoryByGeneric.get(genericCode).totalQty > 0) {
-          matchedInv = inventoryByGeneric.get(genericCode);
-          matchType = 'Generic Code';
-        } else if (normName && inventoryByName.has(normName) && inventoryByName.get(normName).totalQty > 0) {
-          matchedInv = inventoryByName.get(normName);
-          matchType = 'SKU Name';
+          matchType = 'Article Number';
         }
 
         const storeQty = matchedInv ? matchedInv.totalQty : 0;
@@ -1405,7 +1414,7 @@
         combinedArticles.push({
           normKey,
           article,
-          genericCode,
+          color,
           desc,
           cat: catInfo.cat,
           subCat: catInfo.sub,
@@ -1611,7 +1620,7 @@
         if (minDc > 0 && item.dcQty < minDc) return false;
 
         if (q) {
-          const hay = `${item.article} ${item.genericCode} ${item.desc} ${item.cat} ${item.subCat} ${item.binStr}`.toLowerCase();
+          const hay = `${item.article} ${item.color} ${item.desc} ${item.cat} ${item.subCat} ${item.binStr}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -1688,8 +1697,8 @@
       thead.innerHTML = `
         <tr class="bg-gradient-to-r from-[#EFF6FF] to-sky-50 border-b border-[#DCE6F2] text-[11px] font-bold uppercase tracking-wider text-[#0F4C81]">
           <th class="py-3 px-3.5">No</th>
-          <th class="py-3 px-3.5">Generic Code &amp; Article</th>
-          <th class="py-3 px-3.5">SKU Name (Deskripsi) &amp; Kategori</th>
+          <th class="py-3 px-3.5">Article Number</th>
+          <th class="py-3 px-3.5">SKU Name &amp; Warna</th>
           <th class="py-3 px-3.5 text-center">Stok Store</th>
           <th class="py-3 px-3.5">Lokasi Bin Store</th>
           <th class="py-3 px-3.5 text-center">Stok Gudang Pusat</th>
@@ -1760,13 +1769,13 @@
         rowsHtml += `
           <tr class="hover:bg-[#EFF6FF]/75 transition">
             <td class="py-3 px-3.5 align-top font-mono text-xs text-[#475569]">${i + 1}</td>
-            <td class="py-3 px-3.5 align-top">
-              <div class="font-mono font-extrabold text-[#0F4C81] text-xs">Gen: ${item.genericCode || '-'}</div>
-              <div class="font-mono text-[11px] text-[#475569] mt-0.5">Art: ${item.article}</div>
+            <td class="py-3 px-3.5 align-top whitespace-nowrap">
+              <div class="font-mono font-extrabold text-[#0F4C81] text-xs">${item.article}</div>
             </td>
             <td class="py-3 px-3.5 align-top max-w-xs">
               <div class="font-semibold text-[#0F172A] text-xs leading-snug">${item.desc || '-'}</div>
               <div class="flex flex-wrap items-center gap-1 mt-1">
+                <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 text-[10px] font-extrabold font-mono">Warna: ${item.color || '-'}</span>
                 <span class="px-2 py-0.5 rounded bg-blue-50 text-[#0F4C81] border border-blue-200 text-[10px] font-bold">${item.cat}</span>
                 <span class="text-[10px] text-[#475569]">${item.subCat}</span>
               </div>
@@ -1804,7 +1813,7 @@
       const item = combinedArticles[idx];
 
       document.getElementById('detail-badge').textContent = `${item.cat} • ${item.subCat}`;
-      document.getElementById('detail-sku').textContent = `${item.article} (Gen: ${item.genericCode}) — ${item.desc || '-'}`;
+      document.getElementById('detail-sku').textContent = `Article: ${item.article} — ${item.desc || '-'}`;
 
       const binHtml = item.binArr.length > 0
         ? `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -1816,14 +1825,18 @@
             `).join('')}
           </div>`
         : `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
-            Artikel &amp; Generic Code ini saat ini kosong (0 pcs) di seluruh Bin Store.
+            Article Number ini saat ini kosong (0 pcs) di seluruh Bin Store.
           </div>`;
 
       document.getElementById('detail-body').innerHTML = `
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
           <div class="p-3 rounded-xl bg-[#F4F8FD] border border-[#DCE6F2]">
-            <div class="text-[#475569] text-[11px]">Generic Code</div>
-            <div class="font-mono font-bold text-[#0F172A] mt-0.5">${item.genericCode || '-'}</div>
+            <div class="text-[#475569] text-[11px]">Article Number</div>
+            <div class="font-mono font-bold text-[#0F172A] mt-0.5">${item.article}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-[#F4F8FD] border border-[#DCE6F2]">
+            <div class="text-[#475569] text-[11px]">Warna</div>
+            <div class="font-mono font-extrabold text-amber-800 mt-0.5">${item.color || '-'}</div>
           </div>
           <div class="p-3 rounded-xl bg-[#F4F8FD] border border-[#DCE6F2]">
             <div class="text-[#475569] text-[11px]">Stok Store</div>
@@ -1885,9 +1898,9 @@
 
         const exportRows = filteredArticles.map((item, idx) => ({
           No: idx + 1,
-          Generic_Code: item.genericCode,
-          Article: item.article,
+          Article_Number: item.article,
           SKU_Name: item.desc,
+          Warna: item.color || '-',
           Kategori: item.cat,
           Sub_Kategori: item.subCat,
           Stok_Store: item.storeQty,
