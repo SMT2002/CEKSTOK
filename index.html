@@ -736,6 +736,1316 @@
       switchTab('ro_ready');
       showToast('Data Simulasi dimuat! 4 SKU ada di Gudang Pusat & kosong di Bin Store langsung muncul sebagai REPEAT ORDER.', 'success');
     }
+
+    // =========================================================================
+    // HELPER UTILITIES, NORMALISASI & PARSING SMART EXCEL
+    // =========================================================================
+    function animateCounter(elementId, startVal, endVal, duration = 600) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      if (startVal === endVal) {
+        el.textContent = endVal.toLocaleString('id-ID');
+        return;
+      }
+      const startTime = performance.now();
+      function update(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const easeOut = 1 - Math.pow(1 - progress, 3);
+        const current = Math.round(startVal + (endVal - startVal) * easeOut);
+        el.textContent = current.toLocaleString('id-ID');
+        if (progress < 1) {
+          requestAnimationFrame(update);
+        } else {
+          el.textContent = endVal.toLocaleString('id-ID');
+        }
+      }
+      requestAnimationFrame(update);
+    }
+
+    function normalizeSKU(val) {
+      if (val === null || val === undefined) return '';
+      let s = String(val).trim().toUpperCase();
+      if (s.endsWith('.0')) s = s.slice(0, -2);
+      return s.replace(/[\s\-_]+/g, '');
+    }
+
+    function getGenericCode(normSku) {
+      if (!normSku) return '';
+      const digitsOnly = normSku.replace(/\D/g, '');
+      if (digitsOnly.length >= 9) {
+        return digitsOnly.slice(0, 9);
+      }
+      return normSku;
+    }
+
+    function normalizeSKUName(name) {
+      if (!name) return '';
+      return String(name).trim().toUpperCase().replace(/\s+/g, ' ');
+    }
+
+    function parseStockNumber(val) {
+      if (val === null || val === undefined || val === '') return 0;
+      if (typeof val === 'number') return isNaN(val) ? 0 : val;
+      let str = String(val).trim();
+      if (!str || str === '-') return 0;
+      // Tangani format angka dengan pemisah ribuan titik/koma
+      if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(str)) {
+        str = str.replace(/\./g, '').replace(',', '.');
+      } else if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(str)) {
+        str = str.replace(/,/g, '');
+      } else {
+        str = str.replace(',', '.');
+      }
+      const n = parseFloat(str.replace(/[^\d.-]/g, ''));
+      return isNaN(n) ? 0 : n;
+    }
+
+    function showLoading(title, desc, pct = 40) {
+      const titleEl = document.getElementById('loading-title');
+      const descEl = document.getElementById('loading-desc');
+      const barEl = document.getElementById('loading-bar');
+      if (titleEl) titleEl.textContent = title;
+      if (descEl) descEl.textContent = desc;
+      if (barEl) barEl.style.width = pct + '%';
+      const el = document.getElementById('loading-overlay');
+      if (el) {
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      }
+    }
+
+    function hideLoading() {
+      const el = document.getElementById('loading-overlay');
+      if (el) {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-gradient-to-r from-[#059669] to-[#0284C7] border-emerald-300 text-white',
+        error: 'bg-gradient-to-r from-[#E11D48] to-[#BE123C] border-rose-300 text-white',
+        warning: 'bg-gradient-to-r from-[#D97706] to-[#EA580C] border-amber-300 text-white',
+        info: 'bg-gradient-to-r from-[#0F4C81] to-[#1D4ED8] border-blue-300 text-white'
+      };
+      toast.className = `pointer-events-auto border rounded-xl px-4 py-3 shadow-xl text-xs font-semibold flex items-center justify-between gap-3 modal-pop ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span>${message}</span><button onclick="this.parentElement.remove()" class="opacity-80 hover:opacity-100 font-bold">✕</button>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        if (toast.parentElement) toast.remove();
+      }, 4500);
+    }
+
+    function classifyProductCategory(desc, rawCat = '') {
+      const text = `${desc || ''} ${rawCat || ''}`.toUpperCase();
+      if (/\b(JKT|JACKET|JAKET|VEST|ROMPI|SHIRT|KEMEJA|TSH|T-SHIRT|KAOS|POLO|PNT|PANTS|CELANA|SHORT|SWEATER|HOODIE|FLEECE|JERSEY|RAINCOAT|JAS HUJAN|APPAREL)\b/.test(text)) {
+        let sub = 'Pakaian Umum';
+        if (/\b(JKT|JACKET|JAKET|VEST|ROMPI|FLEECE|HOODIE|SWEATER|RAINCOAT)\b/.test(text)) sub = 'Jaket, Vest & Outer';
+        else if (/\b(SHIRT|KEMEJA|FLANNEL)\b/.test(text)) sub = 'Kemeja';
+        else if (/\b(TSH|T-SHIRT|KAOS|POLO|JERSEY)\b/.test(text)) sub = 'Kaos & Polo';
+        else if (/\b(PNT|PANTS|CELANA|SHORT)\b/.test(text)) sub = 'Celana & Shorts';
+        return { cat: 'Apparel', sub };
+      }
+      if (/\b(SNDL|SANDAL|SHOES|SHOE|SEPATU|BOOTS|BOOT|SOCK|SOCKS|KAOS KAKI|GAITER|FOOTWEAR)\b/.test(text)) {
+        let sub = 'Alas Kaki Umum';
+        if (/\b(SNDL|SANDAL)\b/.test(text)) sub = 'Sandal';
+        else if (/\b(SHOES|SHOE|SEPATU|BOOTS|BOOT)\b/.test(text)) sub = 'Sepatu & Boots';
+        else if (/\b(SOCK|SOCKS|KAOS KAKI|GAITER)\b/.test(text)) sub = 'Kaos Kaki & Gaiter';
+        return { cat: 'Footwear', sub };
+      }
+      if (/\b(BAG|BAGS|BACKPACK|CARRIER|DAYPACK|WAISTBAG|SLING|POUCH|DUFFEL|TOTE|SACK|PACK|R\.)\b/.test(text)) {
+        let sub = 'Tas Umum';
+        if (/\b(CARRIER|BACKPACK|DAYPACK|TALON|R\.)\b/.test(text)) sub = 'Carrier & Daypack';
+        else if (/\b(WAISTBAG|SLING|POUCH|TOTE|DUFFEL|SACK)\b/.test(text)) sub = 'Sling, Waistbag & Pouch';
+        return { cat: 'Bags', sub };
+      }
+      if (/\b(CAP|HAT|TOPI|BEANIE|WATCH|JAM|GLOVE|SARUNG TANGAN|BELT|IKAT PINGGANG|TUMBLER|BOTTLE|BOTOL|SUNGLASSES|KACAMATA|WALLET|DOMPET|ACCESSORIES)\b/.test(text)) {
+        let sub = 'Aksesoris Umum';
+        if (/\b(CAP|HAT|TOPI|BEANIE)\b/.test(text)) sub = 'Topi & Beanie';
+        else if (/\b(WATCH|JAM)\b/.test(text)) sub = 'Jam Tangan';
+        else if (/\b(TUMBLER|BOTTLE|BOTOL)\b/.test(text)) sub = 'Botol & Tumbler';
+        return { cat: 'Headwear & Accessories', sub };
+      }
+      if (/\b(TENT|TENDA|SLEEPING|MATRAS|MATTRESS|STOVE|KOMPOR|COOKSET|HEADLAMP|SENTER|LANTERN|TREKKING POLE|HAMMOCK|CARABINER|EQUIPMENT)\b/.test(text)) {
+        let sub = 'Peralatan Outdoor';
+        if (/\b(TENT|TENDA)\b/.test(text)) sub = 'Tenda';
+        else if (/\b(SLEEPING|MATRAS|MATTRESS|HAMMOCK)\b/.test(text)) sub = 'Sleeping Gear';
+        return { cat: 'Camp & Equipment', sub };
+      }
+      return { cat: 'Lainnya', sub: 'Lainnya' };
+    }
+
+    // =========================================================================
+    // SMART SHEET PARSER (AUTO-DETECT HEADER ROW & UNIQUE HEADERS)
+    // =========================================================================
+    function parseWorkbookSmartly(workbook, preferredSheetKeywords = []) {
+      const sheetOrder = [...workbook.SheetNames].sort((a, b) => {
+        const aScore = preferredSheetKeywords.some(k => a.toUpperCase().includes(k)) ? 0 : 1;
+        const bScore = preferredSheetKeywords.some(k => b.toUpperCase().includes(k)) ? 0 : 1;
+        return aScore - bScore;
+      });
+
+      for (const sheetName of sheetOrder) {
+        const sheet = workbook.Sheets[sheetName];
+        const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+        if (!matrix || matrix.length === 0) continue;
+
+        let headerRowIdx = -1;
+        const maxScan = Math.min(20, matrix.length);
+        for (let r = 0; r < maxScan; r++) {
+          const rowCells = (matrix[r] || []).map(c => String(c || '').trim().toLowerCase());
+          const hasArticleHeader = rowCells.some(c =>
+            c === 'article' || c === 'material' || c === 'sku' || c === 'kode artikel' || c === 'kode barang' || c === 'matnr'
+          );
+          if (hasArticleHeader) {
+            headerRowIdx = r;
+            break;
+          }
+        }
+
+        if (headerRowIdx === -1) continue;
+
+        const rawHeaders = matrix[headerRowIdx];
+        const uniqueHeaders = [];
+        const seenCount = {};
+        for (let c = 0; c < rawHeaders.length; c++) {
+          let h = String(rawHeaders[c] || '').trim();
+          if (!h) h = `Column_${c + 1}`;
+          if (seenCount[h]) {
+            seenCount[h]++;
+            uniqueHeaders.push(`${h}_${seenCount[h]}`);
+          } else {
+            seenCount[h] = 1;
+            uniqueHeaders.push(h);
+          }
+        }
+
+        const rows = [];
+        for (let r = headerRowIdx + 1; r < matrix.length; r++) {
+          const rowArr = matrix[r];
+          if (!rowArr || rowArr.every(v => v === '' || v === null || v === undefined)) continue;
+          const obj = {};
+          for (let c = 0; c < uniqueHeaders.length; c++) {
+            obj[uniqueHeaders[c]] = rowArr[c] !== undefined && rowArr[c] !== null ? rowArr[c] : '';
+          }
+          rows.push(obj);
+        }
+
+        if (rows.length > 0) {
+          return { sheetName, headers: uniqueHeaders, rows };
+        }
+      }
+
+      // Fallback ke sheet pertama jika header tidak standar
+      const firstSheetName = workbook.SheetNames[0];
+      const fallbackRows = XLSX.utils.sheet_to_json(workbook.Sheets[firstSheetName], { defval: '' });
+      const fallbackHeaders = fallbackRows.length > 0 ? Object.keys(fallbackRows[0]) : [];
+      return { sheetName: firstSheetName, headers: fallbackHeaders, rows: fallbackRows };
+    }
+
+    function autoDetectColumns(headers, type, sampleRows = []) {
+      const isDescCol = (h) => /desc|description|nama|name|teks|text/i.test(h);
+      const isExcludedStockCol = (h) => /plant|sloc|storage|batch|quality|blocked|transit|valuat|price|harga|amount|article|material|sku|bin|unit|uom/i.test(h);
+
+      const findExactOrPartial = (keywords, excludeFn = null) => {
+        for (const kw of keywords) {
+          const exact = headers.find(h => {
+            if (excludeFn && excludeFn(h)) return false;
+            const clean = h.replace(/_\d+$/, '').trim().toLowerCase();
+            return clean === kw;
+          });
+          if (exact) return exact;
+        }
+        for (const kw of keywords) {
+          const partial = headers.find(h => {
+            if (excludeFn && excludeFn(h)) return false;
+            return h.trim().toLowerCase().includes(kw);
+          });
+          if (partial) return partial;
+        }
+        return '';
+      };
+
+      const articleCol = findExactOrPartial(
+        ['article', 'material', 'sku', 'kode artikel', 'kode barang', 'matnr'],
+        isDescCol
+      );
+
+      const descCol = findExactOrPartial([
+        'article description', 'material description', 'description', 'nama barang', 'sku name', 'deskripsi'
+      ]);
+
+      const binCol = type === 'inventory'
+        ? findExactOrPartial(['bin', 'storage bin', 'lgpla', 'lokasi', 'rak', 'location', 'storage location'])
+        : '';
+
+      let qtyCol = '';
+      if (type === 'inventory') {
+        qtyCol = findExactOrPartial(
+          ['available stock', 'available', 'unrestricted', 'stok', 'stock', 'qty', 'quantity', 'jumlah', 'saldo', 'labst'],
+          isExcludedStockCol
+        );
+      } else {
+        // Untuk Gudang Pusat, cek semua kandidat kolom 'unrestricted' / 'stock' dan pilih yang jumlah angkanya paling besar (menghindari kolom flag 1)
+        const candidates = headers.filter(h => {
+          if (isExcludedStockCol(h)) return false;
+          return /unrestricted|available|stock|stok|qty|quantity|jumlah|total/i.test(h);
+        });
+
+        if (candidates.length === 1) {
+          qtyCol = candidates[0];
+        } else if (candidates.length > 1 && sampleRows.length > 0) {
+          let bestCol = candidates[0];
+          let bestSum = -1;
+          const checkLimit = Math.min(200, sampleRows.length);
+          for (const cand of candidates) {
+            let sum = 0;
+            for (let i = 0; i < checkLimit; i++) {
+              sum += parseStockNumber(sampleRows[i][cand]);
+            }
+            const bonus = cand.toLowerCase().startsWith('unrestricted') ? 0.1 : 0;
+            if (sum + bonus > bestSum) {
+              bestSum = sum + bonus;
+              bestCol = cand;
+            }
+          }
+          qtyCol = bestCol;
+        } else {
+          qtyCol = findExactOrPartial(['unrestricted', 'available stock', 'stock', 'stok', 'qty'], isExcludedStockCol);
+        }
+      }
+
+      return { articleCol, descCol, binCol, qtyCol };
+    }
+
+    function handleAuxiliaryUpload(event, type) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      showLoading(
+        type === 'inventory' ? 'Membaca Inventory Store by Bin...' : 'Membaca Stok Gudang Pusat...',
+        `Mengurai file ${file.name}...`,
+        35
+      );
+
+      setTimeout(() => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const preferred = type === 'inventory' ? ['WORKSHEET', 'BIN', 'INV'] : ['STOCK', 'STOK', 'DC', 'PUSAT'];
+            const parsed = parseWorkbookSmartly(workbook, preferred);
+
+            if (!parsed.rows || parsed.rows.length === 0) {
+              hideLoading();
+              showToast('File kosong atau tidak memiliki baris data yang valid.', 'error');
+              return;
+            }
+
+            const detected = autoDetectColumns(parsed.headers, type, parsed.rows);
+
+            if (detected.articleCol && detected.qtyCol) {
+              if (type === 'inventory') {
+                processInventoryRows(parsed.rows, detected.articleCol, detected.descCol, detected.binCol, detected.qtyCol, parsed.sheetName);
+              } else {
+                lastDCParseCache = {
+                  rows: parsed.rows,
+                  headers: parsed.headers,
+                  articleCol: detected.articleCol,
+                  descCol: detected.descCol,
+                  sheetName: parsed.sheetName
+                };
+                populateDCQuickColumnSwitcher(parsed.headers, detected.qtyCol);
+                processDCRows(parsed.rows, detected.articleCol, detected.descCol, detected.qtyCol, parsed.sheetName);
+              }
+              hideLoading();
+            } else {
+              hideLoading();
+              openMappingModal(type, parsed.rows, parsed.headers, detected, parsed.sheetName);
+            }
+          } catch (err) {
+            hideLoading();
+            console.error(err);
+            showToast(`Gagal membaca file: ${err.message || 'Pastikan format .xlsx / .csv valid.'}`, 'error');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }, 60);
+    }
+
+    function populateDCQuickColumnSwitcher(headers, selectedCol) {
+      const wrap = document.getElementById('dc-col-switcher-wrap');
+      const sel = document.getElementById('dc-quick-col-select');
+      if (!wrap || !sel) return;
+
+      sel.innerHTML = headers.map(h => `<option value="${h}" ${h === selectedCol ? 'selected' : ''}>${h}</option>`).join('');
+      wrap.classList.remove('hidden');
+
+      sel.onchange = () => {
+        if (!lastDCParseCache) return;
+        processDCRows(
+          lastDCParseCache.rows,
+          lastDCParseCache.articleCol,
+          lastDCParseCache.descCol,
+          sel.value,
+          lastDCParseCache.sheetName
+        );
+      };
+    }
+
+    function openMappingModal(type, rows, headers, detected, sheetName = '') {
+      pendingUploadData = { type, rows, headers, sheetName };
+      document.getElementById('mapping-modal-title').textContent =
+        type === 'inventory' ? 'Pemetaan Kolom Inventory by Bin' : 'Pemetaan Kolom Stok Gudang Pusat';
+
+      const selArt = document.getElementById('map-col-article');
+      const selDesc = document.getElementById('map-col-desc');
+      const selBin = document.getElementById('map-col-bin');
+      const selQty = document.getElementById('map-col-qty');
+
+      const buildOptions = (emptyLabel = '') => {
+        let html = emptyLabel ? `<option value="">${emptyLabel}</option>` : '';
+        headers.forEach(h => {
+          html += `<option value="${h}">${h}</option>`;
+        });
+        return html;
+      };
+
+      selArt.innerHTML = buildOptions('');
+      selDesc.innerHTML = buildOptions('-- Tidak Ada Kolom Deskripsi --');
+      selBin.innerHTML = buildOptions('-- Tanpa Kolom Bin (Total per SKU) --');
+      selQty.innerHTML = buildOptions('');
+
+      if (detected.articleCol) selArt.value = detected.articleCol;
+      if (detected.descCol) selDesc.value = detected.descCol;
+      if (detected.binCol) selBin.value = detected.binCol;
+      if (detected.qtyCol) selQty.value = detected.qtyCol;
+
+      document.getElementById('map-bin-wrapper').style.display = type === 'inventory' ? 'block' : 'none';
+      document.getElementById('map-qty-label').innerHTML = type === 'inventory'
+        ? 'Kolom Available Stock / Qty Store <span class="text-rose-600">*</span>'
+        : 'Kolom Unrestricted / Qty Gudang Pusat <span class="text-rose-600">*</span>';
+
+      document.getElementById('confirm-mapping-btn').onclick = () => {
+        const artCol = selArt.value;
+        const descCol = selDesc.value;
+        const binCol = selBin.value;
+        const qtyCol = selQty.value;
+        closeMappingModal();
+        if (type === 'inventory') {
+          processInventoryRows(pendingUploadData.rows, artCol, descCol, binCol, qtyCol, pendingUploadData.sheetName);
+        } else {
+          lastDCParseCache = {
+            rows: pendingUploadData.rows,
+            headers: pendingUploadData.headers,
+            articleCol: artCol,
+            descCol: descCol,
+            sheetName: pendingUploadData.sheetName
+          };
+          populateDCQuickColumnSwitcher(pendingUploadData.headers, qtyCol);
+          processDCRows(pendingUploadData.rows, artCol, descCol, qtyCol, pendingUploadData.sheetName);
+        }
+      };
+
+      const modal = document.getElementById('mapping-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeMappingModal() {
+      const modal = document.getElementById('mapping-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    // =========================================================================
+    // PROSES DATA INVENTORY BIN & DATA GUDANG PUSAT
+    // =========================================================================
+    function processInventoryRows(rows, articleCol, descCol, binCol, qtyCol, sheetName = 'Worksheet') {
+      inventoryByArticle.clear();
+      inventoryByGeneric.clear();
+      inventoryByName.clear();
+      const distinctBins = new Set();
+
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        const rawArt = String(r[articleCol] || '').trim();
+        const normArt = normalizeSKU(rawArt);
+        if (!normArt || normArt === 'TOTAL' || normArt === 'GRANDTOTAL') continue;
+
+        const desc = descCol ? String(r[descCol] || '').trim() : '';
+        const normName = normalizeSKUName(desc);
+        const genCode = getGenericCode(normArt);
+        const rawBin = binCol ? String(r[binCol] || '').trim() : 'STORE-BIN';
+        const binName = rawBin || 'TANPA-BIN';
+        const qty = parseStockNumber(r[qtyCol]);
+
+        if (binName) distinctBins.add(binName);
+
+        if (!inventoryByArticle.has(normArt)) {
+          inventoryByArticle.set(normArt, {
+            article: rawArt,
+            genericCode: genCode,
+            desc,
+            normName,
+            totalQty: 0,
+            bins: new Map()
+          });
+        }
+        const artEntry = inventoryByArticle.get(normArt);
+        if (!artEntry.desc && desc) {
+          artEntry.desc = desc;
+          artEntry.normName = normName;
+        }
+        artEntry.totalQty += qty;
+        artEntry.bins.set(binName, (artEntry.bins.get(binName) || 0) + qty);
+
+        if (genCode) {
+          if (!inventoryByGeneric.has(genCode)) {
+            inventoryByGeneric.set(genCode, { totalQty: 0, bins: new Map(), variants: new Set() });
+          }
+          const genEntry = inventoryByGeneric.get(genCode);
+          genEntry.totalQty += qty;
+          genEntry.variants.add(rawArt);
+          genEntry.bins.set(binName, (genEntry.bins.get(binName) || 0) + qty);
+        }
+
+        if (normName) {
+          if (!inventoryByName.has(normName)) {
+            inventoryByName.set(normName, { totalQty: 0, bins: new Map(), variants: new Set() });
+          }
+          const nameEntry = inventoryByName.get(normName);
+          nameEntry.totalQty += qty;
+          nameEntry.variants.add(rawArt);
+          nameEntry.bins.set(binName, (nameEntry.bins.get(binName) || 0) + qty);
+        }
+      }
+
+      const badge = document.getElementById('badge-inv-status');
+      if (badge) {
+        badge.textContent = `${inventoryByArticle.size.toLocaleString('id-ID')} SKU | ${distinctBins.size} Bin`;
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
+      }
+
+      const updatedEl = document.getElementById('inv-last-updated');
+      if (updatedEl) {
+        const nowStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        updatedEl.textContent = `✓ Sheet "${sheetName}" • Kolom "${qtyCol}" • Update ${nowStr}`;
+        updatedEl.classList.remove('hidden');
+      }
+
+      const resetBtn = document.getElementById('btn-reset-inv');
+      if (resetBtn) resetBtn.classList.remove('hidden');
+
+      recalculateCompareMetrics();
+      currentPage = 1;
+      applyFiltersAndRender();
+      showToast(`Inventory Store berhasil dimuat: ${inventoryByArticle.size.toLocaleString('id-ID')} SKU di ${distinctBins.size} Bin!`, 'success');
+    }
+
+    function processDCRows(rows, articleCol, descCol, qtyCol, sheetName = 'Stock') {
+      dcStockByArticle.clear();
+      let totalDcPcs = 0;
+
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        const rawArt = String(r[articleCol] || '').trim();
+        const normArt = normalizeSKU(rawArt);
+        if (!normArt || normArt === 'TOTAL' || normArt === 'GRANDTOTAL') continue;
+
+        const desc = descCol ? String(r[descCol] || '').trim() : '';
+        const normName = normalizeSKUName(desc);
+        const genCode = getGenericCode(normArt);
+        const qty = parseStockNumber(r[qtyCol]);
+
+        if (!dcStockByArticle.has(normArt)) {
+          dcStockByArticle.set(normArt, {
+            article: rawArt,
+            genericCode: genCode,
+            desc,
+            normName,
+            dcQty: 0
+          });
+        }
+        const entry = dcStockByArticle.get(normArt);
+        if (!entry.desc && desc) {
+          entry.desc = desc;
+          entry.normName = normName;
+        }
+        entry.dcQty += qty;
+        totalDcPcs += qty;
+      }
+
+      const badge = document.getElementById('badge-dc-status');
+      if (badge) {
+        badge.textContent = `${dcStockByArticle.size.toLocaleString('id-ID')} SKU | ${totalDcPcs.toLocaleString('id-ID')} pcs`;
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300';
+      }
+
+      const updatedEl = document.getElementById('dc-last-updated');
+      if (updatedEl) {
+        const nowStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        updatedEl.textContent = `✓ Sheet "${sheetName}" • Kolom "${qtyCol}" (${totalDcPcs.toLocaleString('id-ID')} pcs) • Update ${nowStr}`;
+        updatedEl.classList.remove('hidden');
+      }
+
+      const resetBtn = document.getElementById('btn-reset-dc');
+      if (resetBtn) resetBtn.classList.remove('hidden');
+
+      recalculateCompareMetrics();
+      currentPage = 1;
+      applyFiltersAndRender();
+      showToast(`Stok Gudang Pusat berhasil dimuat (${totalDcPcs.toLocaleString('id-ID')} pcs dari kolom "${qtyCol}")!`, 'success');
+    }
+
+    function clearInventoryData() {
+      inventoryByArticle.clear();
+      inventoryByGeneric.clear();
+      inventoryByName.clear();
+      binSummaryList = [];
+      const inp = document.getElementById('input-inv-file');
+      if (inp) inp.value = '';
+      const badge = document.getElementById('badge-inv-status');
+      if (badge) {
+        badge.textContent = 'Menunggu Upload';
+        badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+      }
+      const upd = document.getElementById('inv-last-updated');
+      if (upd) upd.classList.add('hidden');
+      const rst = document.getElementById('btn-reset-inv');
+      if (rst) rst.classList.add('hidden');
+      recalculateCompareMetrics();
+      applyFiltersAndRender();
+      showToast('Data Inventory Store di-reset.', 'info');
+    }
+
+    function clearDCData() {
+      dcStockByArticle.clear();
+      lastDCParseCache = null;
+      const inp = document.getElementById('input-dc-file');
+      if (inp) inp.value = '';
+      const badge = document.getElementById('badge-dc-status');
+      if (badge) {
+        badge.textContent = 'Menunggu Upload';
+        badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200';
+      }
+      const upd = document.getElementById('dc-last-updated');
+      if (upd) upd.classList.add('hidden');
+      const sw = document.getElementById('dc-col-switcher-wrap');
+      if (sw) sw.classList.add('hidden');
+      const rst = document.getElementById('btn-reset-dc');
+      if (rst) rst.classList.add('hidden');
+      recalculateCompareMetrics();
+      applyFiltersAndRender();
+      showToast('Data Stok Gudang Pusat di-reset.', 'info');
+    }
+
+    // =========================================================================
+    // RECALCULATE COMPARE METRICS (GENERIC CODE & SKU NAME MATCHING)
+    // =========================================================================
+    function recalculateCompareMetrics() {
+      combinedArticles = [];
+      combinedIndexMap.clear();
+
+      let roReadyCount = 0;
+      let dcAvailCount = 0;
+      let dcTotalPcs = 0;
+      let storeMatchedInDcCount = 0;
+      let storeOnlyCount = 0;
+      let storeTotalPcs = 0;
+
+      const processedStoreKeys = new Set();
+
+      // 1. Iterasi seluruh artikel dari Gudang Pusat (DC)
+      dcStockByArticle.forEach((dcItem, normKey) => {
+        const directStore = inventoryByArticle.get(normKey);
+        const genStore = dcItem.genericCode ? inventoryByGeneric.get(dcItem.genericCode) : null;
+        const nameStore = dcItem.normName ? inventoryByName.get(dcItem.normName) : null;
+
+        let storeQty = 0;
+        let matchType = '';
+        const mergedBins = new Map();
+        const matchedVariants = new Set();
+
+        if (directStore && directStore.totalQty > 0) {
+          storeQty = directStore.totalQty;
+          matchType = 'Exact Article';
+          directStore.bins.forEach((q, b) => mergedBins.set(b, (mergedBins.get(b) || 0) + q));
+          matchedVariants.add(directStore.article);
+          processedStoreKeys.add(normKey);
+        } else if (genStore && genStore.totalQty > 0) {
+          storeQty = genStore.totalQty;
+          matchType = 'Generic Code';
+          genStore.bins.forEach((q, b) => mergedBins.set(b, (mergedBins.get(b) || 0) + q));
+          genStore.variants.forEach(v => {
+            matchedVariants.add(v);
+            processedStoreKeys.add(normalizeSKU(v));
+          });
+        } else if (nameStore && nameStore.totalQty > 0) {
+          storeQty = nameStore.totalQty;
+          matchType = 'SKU Name';
+          nameStore.bins.forEach((q, b) => mergedBins.set(b, (mergedBins.get(b) || 0) + q));
+          nameStore.variants.forEach(v => {
+            matchedVariants.add(v);
+            processedStoreKeys.add(normalizeSKU(v));
+          });
+        }
+
+        const binsArr = Array.from(mergedBins.entries())
+          .map(([bin, qty]) => ({ bin, qty }))
+          .sort((a, b) => b.qty - a.qty);
+
+        const descFinal = dcItem.desc || (directStore ? directStore.desc : '') || '-';
+        const catInfo = classifyProductCategory(descFinal);
+        const isDcReady = dcItem.dcQty > 0;
+        const isStoreReady = storeQty > 0;
+        const isRepeatOrder = isDcReady && !isStoreReady;
+
+        if (isDcReady) {
+          dcAvailCount++;
+          dcTotalPcs += dcItem.dcQty;
+          if (isStoreReady) storeMatchedInDcCount++;
+          if (isRepeatOrder) roReadyCount++;
+        }
+
+        const idx = combinedArticles.length;
+        combinedIndexMap.set(normKey, idx);
+        combinedArticles.push({
+          normKey,
+          article: dcItem.article,
+          genericCode: dcItem.genericCode,
+          desc: descFinal,
+          category: catInfo.cat,
+          subCategory: catInfo.sub,
+          storeQty,
+          bins: binsArr,
+          binStr: binsArr.map(x => `${x.bin} (${x.qty})`).join(', '),
+          dcQty: dcItem.dcQty,
+          inDc: true,
+          isRepeatOrder,
+          matchType,
+          matchedVariants: Array.from(matchedVariants)
+        });
+      });
+
+      // 2. Tambahkan artikel yang ada di Inventory Store namun tidak ada di file Gudang Pusat
+      inventoryByArticle.forEach((invItem, normKey) => {
+        storeTotalPcs += invItem.totalQty;
+        if (combinedIndexMap.has(normKey)) return;
+
+        storeOnlyCount++;
+        const binsArr = Array.from(invItem.bins.entries())
+          .map(([bin, qty]) => ({ bin, qty }))
+          .sort((a, b) => b.qty - a.qty);
+        const catInfo = classifyProductCategory(invItem.desc);
+
+        const idx = combinedArticles.length;
+        combinedIndexMap.set(normKey, idx);
+        combinedArticles.push({
+          normKey,
+          article: invItem.article,
+          genericCode: invItem.genericCode,
+          desc: invItem.desc || '-',
+          category: catInfo.cat,
+          subCategory: catInfo.sub,
+          storeQty: invItem.totalQty,
+          bins: binsArr,
+          binStr: binsArr.map(x => `${x.bin} (${x.qty})`).join(', '),
+          dcQty: 0,
+          inDc: false,
+          isRepeatOrder: false,
+          matchType: 'Store Only',
+          matchedVariants: [invItem.article]
+        });
+      });
+
+      // 3. Bangun Ringkasan per Bin
+      const binAggMap = new Map();
+      inventoryByArticle.forEach((invItem) => {
+        invItem.bins.forEach((bQty, bName) => {
+          if (!binAggMap.has(bName)) {
+            binAggMap.set(bName, { bin: bName, skuCount: 0, totalQty: 0, items: [] });
+          }
+          const bEntry = binAggMap.get(bName);
+          bEntry.skuCount++;
+          bEntry.totalQty += bQty;
+          bEntry.items.push({ article: invItem.article, desc: invItem.desc || '-', qty: bQty });
+        });
+      });
+      binSummaryList = Array.from(binAggMap.values()).sort((a, b) => b.totalQty - a.totalQty);
+
+      // 4. Update KPI & Tab Badges
+      const storeTotalSku = inventoryByArticle.size;
+      const binCount = binSummaryList.length;
+
+      animateCounter('kpi-ro-ready-count', prevKpiValues.roReady, roReadyCount);
+      animateCounter('kpi-dc-avail-count', prevKpiValues.dcAvail, dcAvailCount);
+      animateCounter('kpi-store-matched-count', prevKpiValues.storeMatched, storeMatchedInDcCount);
+      animateCounter('kpi-store-total-count', prevKpiValues.storeTotal, storeTotalSku);
+      animateCounter('kpi-bin-count', prevKpiValues.bins, binCount);
+
+      prevKpiValues.roReady = roReadyCount;
+      prevKpiValues.dcAvail = dcAvailCount;
+      prevKpiValues.storeMatched = storeMatchedInDcCount;
+      prevKpiValues.storeTotal = storeTotalSku;
+      prevKpiValues.bins = binCount;
+
+      document.getElementById('kpi-dc-total-pcs').textContent = `Total Pusat: ${dcTotalPcs.toLocaleString('id-ID')} pcs`;
+      document.getElementById('kpi-store-total-pcs').textContent = `Total Store: ${storeTotalPcs.toLocaleString('id-ID')} pcs`;
+      document.getElementById('kpi-only-store-sub').textContent = `Hanya di Store: ${storeOnlyCount.toLocaleString('id-ID')} SKU`;
+
+      document.getElementById('tab-badge-ro_ready').textContent = roReadyCount.toLocaleString('id-ID');
+      document.getElementById('tab-badge-dc_ready').textContent = dcAvailCount.toLocaleString('id-ID');
+      document.getElementById('tab-badge-store_in_dc').textContent = storeMatchedInDcCount.toLocaleString('id-ID');
+      document.getElementById('tab-badge-all_store').textContent = storeTotalSku.toLocaleString('id-ID');
+      document.getElementById('tab-badge-bins').textContent = binCount.toLocaleString('id-ID');
+
+      // 5. Hitung Persentase Kelengkapan Stok & Batas Aman
+      const badgeEl = document.getElementById('stock-completeness-badge');
+      const barLabelEl = document.getElementById('bar-dc-label');
+      const pctOkEl = document.getElementById('completeness-pct-text');
+      const pctMissEl = document.getElementById('missing-pct-text');
+      const barOkEl = document.getElementById('bar-dc-ok');
+      const barRoEl = document.getElementById('bar-dc-ready');
+
+      if (dcAvailCount === 0) {
+        if (badgeEl) {
+          badgeEl.textContent = 'Menunggu Upload Data';
+          badgeEl.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200';
+        }
+        if (barLabelEl) barLabelEl.textContent = 'Menunggu upload Inventory Bin & Gudang Pusat';
+        if (pctOkEl) pctOkEl.textContent = '0.0%';
+        if (pctMissEl) pctMissEl.textContent = '0.0%';
+        if (barOkEl) barOkEl.style.width = '0%';
+        if (barRoEl) barRoEl.style.width = '0%';
+      } else {
+        const fulfilledPct = (storeMatchedInDcCount / dcAvailCount) * 100;
+        const missingPct = (roReadyCount / dcAvailCount) * 100;
+
+        if (pctOkEl) pctOkEl.textContent = `${fulfilledPct.toFixed(1)}%`;
+        if (pctMissEl) pctMissEl.textContent = `${missingPct.toFixed(1)}%`;
+        if (barOkEl) barOkEl.style.width = `${fulfilledPct.toFixed(1)}%`;
+        if (barRoEl) barRoEl.style.width = `${missingPct.toFixed(1)}%`;
+
+        if (fulfilledPct >= safetyStockThreshold) {
+          if (badgeEl) {
+            badgeEl.textContent = `✅ STOK TERPENUHI / BATAS AMAN (${fulfilledPct.toFixed(1)}% ≥ ${safetyStockThreshold}%)`;
+            badgeEl.className = 'inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300';
+          }
+          if (barLabelEl) {
+            barLabelEl.textContent = `${storeMatchedInDcCount.toLocaleString('id-ID')} dari ${dcAvailCount.toLocaleString('id-ID')} SKU Gudang Pusat sudah tersedia di Bin Store.`;
+          }
+        } else {
+          const neededSku = Math.max(1, Math.ceil((safetyStockThreshold / 100) * dcAvailCount) - storeMatchedInDcCount);
+          if (badgeEl) {
+            badgeEl.textContent = `⚠️ STOK BELUM LENGKAP (${fulfilledPct.toFixed(1)}% < Target ${safetyStockThreshold}%)`;
+            badgeEl.className = 'inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300';
+          }
+          if (barLabelEl) {
+            barLabelEl.textContent = `Kurang ${neededSku.toLocaleString('id-ID')} SKU lagi untuk mencapai batas aman ${safetyStockThreshold}%. Segera Repeat Order!`;
+          }
+        }
+      }
+    }
+
+    // =========================================================================
+    // FILTERING, TABS & PAGINATED TABLE RENDERING
+    // =========================================================================
+    function switchTab(tabName) {
+      currentTab = tabName;
+      currentPage = 1;
+
+      const tabStyles = {
+        ro_ready: 'border-[#F59E0B] text-[#B45309] bg-white',
+        dc_ready: 'border-[#1D4ED8] text-[#0F4C81] bg-white',
+        store_in_dc: 'border-[#10B981] text-[#059669] bg-white',
+        all_store: 'border-[#0EA5E9] text-[#0284C7] bg-white',
+        bins: 'border-[#8B5CF6] text-[#7C3AED] bg-white'
+      };
+
+      ['ro_ready', 'dc_ready', 'store_in_dc', 'all_store', 'bins'].forEach(t => {
+        const btn = document.getElementById(`tab-${t}`);
+        if (!btn) return;
+        if (t === tabName) {
+          btn.className = `tab-btn px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 ${tabStyles[t]} flex items-center gap-2 whitespace-nowrap transition shadow-2xs`;
+        } else {
+          btn.className = 'tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-[#475569] hover:text-[#0F4C81] flex items-center gap-2 whitespace-nowrap transition';
+        }
+      });
+
+      const isBinTab = tabName === 'bins';
+      const catSelect = document.getElementById('filter-category');
+      const subSelect = document.getElementById('filter-subcat');
+      const minDcSelect = document.getElementById('filter-min-dc');
+      const pillsBar = document.getElementById('category-quick-pills');
+      if (catSelect) catSelect.classList.toggle('hidden', isBinTab);
+      if (subSelect) subSelect.classList.toggle('hidden', isBinTab);
+      if (minDcSelect) minDcSelect.classList.toggle('hidden', isBinTab);
+      if (pillsBar) pillsBar.classList.toggle('hidden', isBinTab);
+
+      applyFiltersAndRender();
+    }
+
+    function setQuickCategory(cat) {
+      const catSelect = document.getElementById('filter-category');
+      if (catSelect) catSelect.value = cat;
+      updateSubCategoryDropdown(cat);
+      syncQuickCategoryPills(cat);
+      currentPage = 1;
+      applyFiltersAndRender();
+    }
+
+    function syncQuickCategoryPills(activeCat) {
+      document.querySelectorAll('.cat-pill').forEach(btn => {
+        const pillCat = btn.getAttribute('data-cat-pill') || '';
+        if (pillCat === activeCat) {
+          btn.className = 'cat-pill btn-press px-2.5 py-1 rounded-lg bg-[#0F4C81] text-white font-bold transition shadow-2xs';
+        } else {
+          btn.className = 'cat-pill btn-press px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 text-[#0F172A] border border-slate-200 font-semibold transition';
+        }
+      });
+    }
+
+    function updateSubCategoryDropdown(cat) {
+      const subSelect = document.getElementById('filter-subcat');
+      if (!subSelect) return;
+      const subMap = {
+        Apparel: ['Jaket, Vest & Outer', 'Kemeja', 'Kaos & Polo', 'Celana & Shorts', 'Pakaian Umum'],
+        Bags: ['Carrier & Daypack', 'Sling, Waistbag & Pouch', 'Tas Umum'],
+        Footwear: ['Sepatu & Boots', 'Sandal', 'Kaos Kaki & Gaiter', 'Alas Kaki Umum'],
+        'Headwear & Accessories': ['Topi & Beanie', 'Jam Tangan', 'Botol & Tumbler', 'Aksesoris Umum'],
+        'Camp & Equipment': ['Tenda', 'Sleeping Gear', 'Peralatan Outdoor']
+      };
+      const options = subMap[cat] || [];
+      subSelect.innerHTML = '<option value="">Sub-Jenis: Semua</option>' +
+        options.map(s => `<option value="${s}">${s}</option>`).join('');
+    }
+
+    function clearSearch() {
+      const inp = document.getElementById('search-input');
+      if (inp) inp.value = '';
+      const btn = document.getElementById('btn-clear-search');
+      if (btn) btn.classList.add('hidden');
+      currentPage = 1;
+      applyFiltersAndRender();
+    }
+
+    function resetAllFilters() {
+      const inp = document.getElementById('search-input');
+      if (inp) inp.value = '';
+      const btn = document.getElementById('btn-clear-search');
+      if (btn) btn.classList.add('hidden');
+      const catSel = document.getElementById('filter-category');
+      if (catSel) catSel.value = '';
+      updateSubCategoryDropdown('');
+      syncQuickCategoryPills('');
+      const minDcSel = document.getElementById('filter-min-dc');
+      if (minDcSel) minDcSel.value = '0';
+      currentPage = 1;
+      applyFiltersAndRender();
+    }
+
+    function applyFiltersAndRender() {
+      const q = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+
+      if (currentTab === 'bins') {
+        filteredBins = binSummaryList.filter(b => {
+          if (!q) return true;
+          const itemsStr = b.items.map(it => `${it.article} ${it.desc}`).join(' ');
+          return `${b.bin} ${itemsStr}`.toLowerCase().includes(q);
+        });
+        const lbl = document.getElementById('filtered-count-label');
+        if (lbl) lbl.textContent = filteredBins.length.toLocaleString('id-ID');
+        renderTablePage();
+        return;
+      }
+
+      const fCat = document.getElementById('filter-category')?.value || '';
+      const fSub = document.getElementById('filter-subcat')?.value || '';
+      const minDc = parseInt(document.getElementById('filter-min-dc')?.value || '0', 10) || 0;
+
+      filteredArticles = combinedArticles.filter(item => {
+        if (currentTab === 'ro_ready' && !item.isRepeatOrder) return false;
+        if (currentTab === 'dc_ready' && !(item.inDc && item.dcQty > 0)) return false;
+        if (currentTab === 'store_in_dc' && !(item.inDc && item.dcQty > 0 && item.storeQty > 0)) return false;
+        if (currentTab === 'all_store' && item.storeQty <= 0) return false;
+
+        if (fCat && item.category !== fCat) return false;
+        if (fSub && item.subCategory !== fSub) return false;
+        if (minDc > 0 && item.dcQty < minDc) return false;
+
+        if (q) {
+          const hay = `${item.article} ${item.genericCode} ${item.desc} ${item.category} ${item.subCategory} ${item.binStr}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const lbl = document.getElementById('filtered-count-label');
+      if (lbl) lbl.textContent = filteredArticles.length.toLocaleString('id-ID');
+      renderTablePage();
+    }
+
+    function changePage(newPage) {
+      if (newPage < 1 || newPage > totalPages) return;
+      currentPage = newPage;
+      renderTablePage();
+    }
+
+    function filterBySpecificBin(binName) {
+      switchTab('all_store');
+      const inp = document.getElementById('search-input');
+      if (inp) inp.value = binName;
+      const btn = document.getElementById('btn-clear-search');
+      if (btn) btn.classList.remove('hidden');
+      applyFiltersAndRender();
+    }
+
+    function openBinDetailModal(binIndex) {
+      const b = filteredBins[binIndex];
+      if (!b) return;
+      document.getElementById('detail-badge').textContent = `STORAGE BIN • ${b.skuCount} SKU UNIK`;
+      document.getElementById('detail-sku').textContent = `Lokasi Bin: ${b.bin} (Total ${b.totalQty.toLocaleString('id-ID')} pcs)`;
+
+      const sortedItems = [...b.items].sort((x, y) => y.qty - x.qty);
+      document.getElementById('detail-body').innerHTML = `
+        <div class="flex items-center justify-between bg-sky-50 border border-sky-200 rounded-xl p-3 text-xs">
+          <span class="font-semibold text-[#0F4C81]">Daftar Artikel di dalam Bin <b>${b.bin}</b></span>
+          <button onclick="closeDetailModal(); filterBySpecificBin('${b.bin.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-lg bg-[#1D4ED8] hover:bg-[#0F4C81] text-white font-bold transition">
+            Filter di Tabel Utama
+          </button>
+        </div>
+        <div class="divide-y divide-slate-100 border border-[#DCE6F2] rounded-xl overflow-hidden">
+          ${sortedItems.map(it => `
+            <div class="p-3 flex items-center justify-between gap-3 hover:bg-blue-50/50 text-xs">
+              <div>
+                <div class="font-mono font-bold text-[#0F172A]">${it.article}</div>
+                <div class="text-[#475569] mt-0.5">${it.desc}</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-mono font-extrabold shrink-0">${it.qty} pcs</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      const modal = document.getElementById('detail-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function openArticleDetail(normKey) {
+      const idx = combinedIndexMap.get(normKey);
+      if (idx === undefined) return;
+      const item = combinedArticles[idx];
+
+      document.getElementById('detail-badge').textContent = `${item.category.toUpperCase()} • ${item.subCategory}`;
+      document.getElementById('detail-sku').textContent = `${item.article} — ${item.desc}`;
+
+      const binSection = item.bins && item.bins.length > 0
+        ? `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            ${item.bins.map(b => `
+              <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-between text-xs">
+                <span class="font-mono font-bold text-[#0F4C81]">${b.bin}</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-mono font-extrabold">${b.qty} pcs</span>
+              </div>
+            `).join('')}
+          </div>`
+        : `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+            Kosong (0 pcs) di seluruh Bin Store — Segera ajukan Repeat Order ke Gudang Pusat!
+          </div>`;
+
+      document.getElementById('detail-body').innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-[#F4F8FD] border border-[#DCE6F2]">
+            <div class="text-[#475569] text-[11px]">Generic Code (Induk)</div>
+            <div class="font-mono font-bold text-[#0F4C81] mt-0.5">${item.genericCode || '-'}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-[#F4F8FD] border border-[#DCE6F2]">
+            <div class="text-[#475569] text-[11px]">Stok Bin Store</div>
+            <div class="font-mono font-extrabold text-emerald-700 mt-0.5">${item.storeQty.toLocaleString('id-ID')} pcs</div>
+          </div>
+          <div class="p-3 rounded-xl bg-[#F4F8FD] border border-[#DCE6F2]">
+            <div class="text-[#475569] text-[11px]">Stok Gudang Pusat</div>
+            <div class="font-mono font-extrabold text-amber-700 mt-0.5">${item.dcQty.toLocaleString('id-ID')} pcs</div>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <h4 class="text-xs font-extrabold text-[#0F4C81] uppercase tracking-wider">Sebaran Stok per Storage Bin Store</h4>
+          ${binSection}
+        </div>
+      `;
+
+      const modal = document.getElementById('detail-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDetailModal() {
+      const modal = document.getElementById('detail-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function renderTablePage() {
+      const thead = document.getElementById('table-head');
+      const tbody = document.getElementById('table-body');
+      if (!thead || !tbody) return;
+
+      if (currentTab === 'bins') {
+        thead.innerHTML = `
+          <tr class="bg-gradient-to-r from-[#EFF6FF] to-sky-50 border-b border-[#DCE6F2] text-[11px] font-bold uppercase tracking-wider text-[#0F4C81]">
+            <th class="py-3 px-4">No</th>
+            <th class="py-3 px-4">Nama Storage Bin / Lokasi Rak</th>
+            <th class="py-3 px-4 text-center">Jumlah SKU Unik</th>
+            <th class="py-3 px-4 text-center">Total Qty Stok</th>
+            <th class="py-3 px-4">Contoh Artikel di Bin Ini</th>
+            <th class="py-3 px-4 text-center">Aksi</th>
+          </tr>
+        `;
+
+        const total = filteredBins.length;
+        totalPages = Math.max(1, Math.ceil(total / pageSize));
+        if (currentPage > totalPages) currentPage = totalPages;
+
+        const startIdx = (currentPage - 1) * pageSize;
+        const endIdx = Math.min(startIdx + pageSize, total);
+        updatePaginationFooter(total, startIdx, endIdx);
+
+        if (total === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="6" class="py-14 px-4 text-center text-[#475569] text-xs">
+                Belum ada data Bin yang diunggah atau tidak ada Bin yang cocok dengan pencarian.
+              </td>
+            </tr>`;
+          return;
+        }
+
+        let binHtml = '';
+        for (let i = startIdx; i < endIdx; i++) {
+          const b = filteredBins[i];
+          const sampleStr = b.items.slice(0, 3).map(x => `${x.article} (${x.qty})`).join(', ');
+          binHtml += `
+            <tr class="hover:bg-sky-50/70 transition">
+              <td class="py-3 px-4 font-mono text-xs text-[#475569]">${i + 1}</td>
+              <td class="py-3 px-4">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 font-mono font-bold text-xs text-[#0F4C81]">
+                  ${b.bin}
+                </span>
+              </td>
+              <td class="py-3 px-4 text-center font-mono font-bold text-xs text-[#0F172A]">${b.skuCount.toLocaleString('id-ID')} SKU</td>
+              <td class="py-3 px-4 text-center">
+                <span class="inline-block px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 font-mono font-extrabold text-xs">${b.totalQty.toLocaleString('id-ID')} pcs</span>
+              </td>
+              <td class="py-3 px-4 text-xs text-[#475569] font-mono">${sampleStr}${b.items.length > 3 ? ` (+${b.items.length - 3} SKU)` : ''}</td>
+              <td class="py-3 px-4 text-center">
+                <div class="inline-flex items-center gap-1.5">
+                  <button onclick="openBinDetailModal(${i})" class="btn-press px-2.5 py-1.5 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 text-xs font-bold transition">Rincian</button>
+                  <button onclick="filterBySpecificBin('${b.bin.replace(/'/g, "\\'")}')" class="btn-press px-2.5 py-1.5 rounded-lg bg-[#1D4ED8] hover:bg-[#0F4C81] text-white text-xs font-semibold transition">Filter</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }
+        tbody.innerHTML = binHtml;
+        safeRenderIcons();
+        return;
+      }
+
+      thead.innerHTML = `
+        <tr class="bg-[#EFF6FF] border-b border-[#DCE6F2] text-[11px] font-bold uppercase tracking-wider text-[#0F4C81]">
+          <th class="py-3 px-3.5">No</th>
+          <th class="py-3 px-3.5">Generic Code &amp; Article</th>
+          <th class="py-3 px-3.5">SKU Name (Deskripsi) &amp; Kategori</th>
+          <th class="py-3 px-3.5 text-center">Stok Store</th>
+          <th class="py-3 px-3.5">Lokasi Bin Store</th>
+          <th class="py-3 px-3.5 text-center">Stok Gudang Pusat</th>
+          <th class="py-3 px-3.5 text-center">Perintah / Status</th>
+          <th class="py-3 px-3.5 text-center">Aksi</th>
+        </tr>
+      `;
+
+      const total = filteredArticles.length;
+      totalPages = Math.max(1, Math.ceil(total / pageSize));
+      if (currentPage > totalPages) currentPage = totalPages;
+
+      const startIdx = (currentPage - 1) * pageSize;
+      const endIdx = Math.min(startIdx + pageSize, total);
+      updatePaginationFooter(total, startIdx, endIdx);
+
+      if (combinedArticles.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="py-16 px-4 text-center">
+              <div class="max-w-md mx-auto space-y-3">
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-100 to-sky-100 text-[#1D4ED8] flex items-center justify-center mx-auto border border-blue-200 float-slow">
+                  <i data-lucide="folder-open" class="w-7 h-7"></i>
+                </div>
+                <h3 class="font-bold text-[#0F172A] text-base">Belum Ada Data yang Diunggah</h3>
+                <p class="text-xs text-[#475569] leading-relaxed">
+                  Silakan unggah <b>Inventory Store by Bin</b> (Kartu 1) dan <b>Stok Gudang Pusat</b> (Kartu 2) di atas untuk langsung melihat daftar barang yang harus di-<b>Repeat Order</b>.
+                </p>
+              </div>
+            </td>
+          </tr>`;
+        safeRenderIcons();
+        return;
+      }
+
+      if (total === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="py-12 px-4 text-center text-[#475569] text-xs">
+              Tidak ada artikel yang cocok dengan filter atau tab saat ini.
+            </td>
+          </tr>`;
+        return;
+      }
+
+      let rowsHtml = '';
+      for (let i = startIdx; i < endIdx; i++) {
+        const item = filteredArticles[i];
+        const isStoreEmpty = item.storeQty <= 0;
+
+        const storeBadge = isStoreEmpty
+          ? `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-rose-100 text-[#E11D48] border border-rose-200">0 (KOSONG)</span>`
+          : `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-[#059669] border border-emerald-200 font-mono">${item.storeQty.toLocaleString('id-ID')} pcs</span>`;
+
+        const dcBadge = item.dcQty > 0
+          ? `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300 font-mono">${item.dcQty.toLocaleString('id-ID')} pcs</span>`
+          : `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-500 font-mono">0 pcs</span>`;
+
+        let binCell = '<span class="text-rose-500/80 italic text-xs">Kosong di bin store</span>';
+        if (!isStoreEmpty && item.bins.length > 0) {
+          const visibleBins = item.bins.slice(0, 3).map(b =>
+            `<span class="inline-block px-2 py-0.5 rounded-md bg-sky-50 border border-sky-200 font-mono text-[11px] text-[#0F4C81] mr-1 mb-1">${b.bin}: <b class="text-emerald-700">${b.qty}</b></span>`
+          ).join('');
+          const moreCount = item.bins.length > 3 ? `<span class="text-[11px] text-[#1D4ED8] font-bold">+${item.bins.length - 3} bin</span>` : '';
+          binCell = `<div class="flex flex-wrap items-center">${visibleBins}${moreCount}</div>`;
+        }
+
+        let actionCommandBadge = '';
+        if (item.isRepeatOrder) {
+          actionCommandBadge = `<span class="fast-moving-shimmer inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-extrabold bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-xs">🚚 REPEAT ORDER</span>`;
+        } else if (item.storeQty > 0) {
+          actionCommandBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">✓ STOK AMAN</span>`;
+        } else {
+          actionCommandBadge = `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-500">Pusat Kosong</span>`;
+        }
+
+        rowsHtml += `
+          <tr class="hover:bg-[#EFF6FF]/75 transition">
+            <td class="py-3 px-3.5 align-top font-mono text-xs text-[#475569]">${i + 1}</td>
+            <td class="py-3 px-3.5 align-top">
+              <div class="font-mono font-bold text-[#0F172A] text-xs">${item.article}</div>
+              <div class="text-[10px] font-mono text-[#0F4C81] mt-0.5">Gen: <b>${item.genericCode || '-'}</b></div>
+            </td>
+            <td class="py-3 px-3.5 align-top max-w-xs">
+              <div class="font-semibold text-[#0F172A] text-xs leading-snug">${item.desc}</div>
+              <div class="flex flex-wrap items-center gap-1 mt-1">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-[#0F4C81] border border-blue-200">${item.category}</span>
+                <span class="text-[10px] text-[#475569]">${item.subCategory}</span>
+              </div>
+            </td>
+            <td class="py-3 px-3.5 align-top text-center whitespace-nowrap">${storeBadge}</td>
+            <td class="py-3 px-3.5 align-top max-w-xs">${binCell}</td>
+            <td class="py-3 px-3.5 align-top text-center whitespace-nowrap">${dcBadge}</td>
+            <td class="py-3 px-3.5 align-top text-center whitespace-nowrap">${actionCommandBadge}</td>
+            <td class="py-3 px-3.5 align-top text-center">
+              <button onclick="openArticleDetail('${item.normKey}')" class="btn-press p-1.5 rounded-lg border border-[#DCE6F2] hover:bg-[#1D4ED8] hover:text-white text-[#0F4C81] transition" title="Lihat Detail">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }
+
+      tbody.innerHTML = rowsHtml;
+      safeRenderIcons();
+    }
+
+    function updatePaginationFooter(total, startIdx, endIdx) {
+      const displayStart = total === 0 ? 0 : startIdx + 1;
+      const rangeEl = document.getElementById('page-range-info');
+      const indEl = document.getElementById('page-indicator');
+      if (rangeEl) rangeEl.textContent = `${displayStart.toLocaleString('id-ID')} - ${endIdx.toLocaleString('id-ID')} dari ${total.toLocaleString('id-ID')}`;
+      if (indEl) indEl.textContent = `Hal ${currentPage.toLocaleString('id-ID')} / ${totalPages.toLocaleString('id-ID')}`;
+
+      const btnFirst = document.getElementById('btn-first-page');
+      const btnPrev = document.getElementById('btn-prev-page');
+      const btnNext = document.getElementById('btn-next-page');
+      const btnLast = document.getElementById('btn-last-page');
+      if (btnFirst) btnFirst.disabled = currentPage <= 1;
+      if (btnPrev) btnPrev.disabled = currentPage <= 1;
+      if (btnNext) btnNext.disabled = currentPage >= totalPages;
+      if (btnLast) btnLast.disabled = currentPage >= totalPages;
+    }
+
+    function exportCurrentViewToExcel() {
+      try {
+        if (typeof XLSX === 'undefined') {
+          showToast('Pustaka Excel belum termuat. Periksa koneksi internet Anda.', 'error');
+          return;
+        }
+
+        if (currentTab === 'bins') {
+          if (filteredBins.length === 0) {
+            showToast('Tidak ada data Bin untuk di-export.', 'warning');
+            return;
+          }
+          const rows = filteredBins.map((b, idx) => ({
+            No: idx + 1,
+            Storage_Bin: b.bin,
+            Jumlah_SKU_Unik: b.skuCount,
+            Total_Qty_Stok: b.totalQty,
+            Rincian_Artikel: b.items.map(it => `${it.article} (${it.qty})`).join(', ')
+          }));
+          const ws = XLSX.utils.json_to_sheet(rows);
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, 'Ringkasan_Bin');
+          XLSX.writeFile(wb, 'Ringkasan_Bin_EIGER_2002.xlsx');
+          showToast('File Excel Ringkasan per Bin berhasil diunduh!', 'success');
+          return;
+        }
+
+        if (filteredArticles.length === 0) {
+          showToast('Tidak ada data pada tampilan saat ini untuk di-export.', 'warning');
+          return;
+        }
+
+        const exportRows = filteredArticles.map((item, idx) => ({
+          No: idx + 1,
+          Generic_Code: item.genericCode,
+          Article: item.article,
+          SKU_Name: item.desc,
+          Kategori: item.category,
+          Sub_Kategori: item.subCategory,
+          Stok_Store: item.storeQty,
+          Lokasi_Bin_Store: item.binStr || '-',
+          Stok_Gudang_Pusat: item.dcQty,
+          Perintah_Status: item.isRepeatOrder ? 'REPEAT ORDER' : (item.storeQty > 0 ? 'STOK AMAN' : 'PUSAT KOSONG')
+        }));
+
+        const ws = XLSX.utils.json_to_sheet(exportRows);
+        const wb = XLSX.utils.book_new();
+        const tabLabel = currentTab === 'ro_ready' ? 'Perintah_Repeat_Order' : 'Hasil_Compare_Stok';
+        XLSX.utils.book_append_sheet(wb, ws, tabLabel);
+        XLSX.writeFile(wb, `${tabLabel}_EIGER_2002.xlsx`);
+        showToast(`Berhasil mengunduh ${exportRows.length.toLocaleString('id-ID')} baris ke Excel!`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal mengekspor data ke Excel.', 'error');
+      }
+    }
   </script>
 </body>
 </html>
